@@ -3,6 +3,7 @@ import { z } from "zod";
 import { actor, assertCurrentActor } from "@/lib/auth";
 import { linkedMinister } from "@/lib/access";
 import {
+  endpointHash,
   enqueueCurrentPushSummaries,
   processOutboxBatch,
   savePushSubscription,
@@ -89,8 +90,12 @@ export async function registerPushSubscription(raw: unknown) {
   return { ok: true };
 }
 
-export async function revokePushSubscriptions() {
+export async function revokePushSubscriptions(rawEndpoint: unknown) {
   const user = await actor();
+  const endpoint = z.url().max(2000).parse(rawEndpoint);
+  if (!allowedPushEndpoint(endpoint))
+    throw new Error("Provedor de notificaÃ§Ãµes nÃ£o aceito.");
+  const hash = endpointHash(endpoint);
   await transaction(async (client, data) => {
     const current = await assertCurrentActor(client, user);
     const minister = linkedMinister(current, data);
@@ -98,8 +103,8 @@ export async function revokePushSubscriptions() {
       throw new Error("Cadastro de ministro ativo não localizado.");
     await client.query(
       `UPDATE mesce_push_subscriptions SET revoked_at=now(),updated_at=now()
-       WHERE minister_id=$1 AND auth0_sub=$2 AND revoked_at IS NULL`,
-      [minister.id, user.id],
+       WHERE minister_id=$1 AND auth0_sub=$2 AND endpoint_hash=$3 AND revoked_at IS NULL`,
+      [minister.id, user.id, hash],
     );
   });
   revalidatePath("/minhas-escalas/avisos");

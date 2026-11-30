@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
   generate,
+  advisories,
   validateSchedule,
   emptyData,
   ministerSchema,
@@ -146,6 +147,43 @@ test("distribuição determinística equilibra ministros disponíveis", () => {
     [3, 3, 3],
   );
   assert.deepEqual(validateSchedule(s, d), []);
+});
+test("prefere evitar missas no mesmo dia e apenas avisa quando inevitável", () => {
+  const first = m({ id: "00000000-0000-4000-8000-000000000001" });
+  const second = m({ id: "00000000-0000-4000-8000-000000000002" });
+  const events = [e(), e({ time: "18:00" })];
+  const schedule = generate(data([first, second], events), "2026-11");
+  assert.notEqual(
+    schedule.assignments[0].ministerId,
+    schedule.assignments[1].ministerId,
+  );
+
+  const onlyMinister = data([first], events);
+  const unavoidable = generate(onlyMinister, "2026-11");
+  assert.equal(unavoidable.assignments.length, 2);
+  assert.ok(
+    advisories(unavoidable).some((warning) =>
+      warning.includes("duas missas no mesmo dia"),
+    ),
+  );
+  assert.deepEqual(validateSchedule(unavoidable, onlyMinister), []);
+});
+test("avisa sobre compromissos em dias consecutivos sem invalidar a escala", () => {
+  const minister = m();
+  const d = data([minister], [e(), e({ date: "2026-11-09" })]);
+  const schedule = {
+    ...generate(d, "2026-11"),
+    assignments: d.events.map((event) => ({
+      eventId: event.id,
+      ministerId: minister.id,
+    })),
+  };
+  assert.ok(
+    advisories(schedule).some((warning) =>
+      warning.includes("dias consecutivos"),
+    ),
+  );
+  assert.deepEqual(validateSchedule(schedule, d), []);
 });
 test("visitas só aos domingos, datas reais e quantitativo positivo", () => {
   assert.throws(() =>

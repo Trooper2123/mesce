@@ -12,25 +12,28 @@ function decodeKey(value: string) {
 }
 
 export function PushNotificationSettings({
-  active,
+  active: _active,
   publicKey,
 }: {
   active: boolean;
   publicKey: string;
 }) {
-  const [enabled, setEnabled] = useState(active);
+  const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [supported, setSupported] = useState(false);
-  useEffect(
-    () =>
-      setSupported(
-        "serviceWorker" in navigator &&
-          "PushManager" in window &&
-          "Notification" in window,
-      ),
-    [],
-  );
+  useEffect(() => {
+    const available =
+      "serviceWorker" in navigator &&
+      "PushManager" in window &&
+      "Notification" in window;
+    setSupported(available);
+    if (available)
+      void navigator.serviceWorker
+        .getRegistration("/")
+        .then((registration) => registration?.pushManager.getSubscription())
+        .then((subscription) => setEnabled(!!subscription));
+  }, []);
 
   async function enable() {
     setPending(true);
@@ -70,8 +73,12 @@ export function PushNotificationSettings({
     try {
       const registration = await navigator.serviceWorker.getRegistration("/");
       const subscription = await registration?.pushManager.getSubscription();
-      await subscription?.unsubscribe();
-      await revokePushSubscriptions();
+      if (!subscription) {
+        setEnabled(false);
+        return;
+      }
+      await revokePushSubscriptions(subscription.endpoint);
+      await subscription.unsubscribe();
       setEnabled(false);
       setMessage("Notificações desativadas neste dispositivo.");
     } catch (error) {

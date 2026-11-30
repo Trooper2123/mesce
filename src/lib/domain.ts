@@ -94,11 +94,11 @@ export const eventSchema = z
         code: "custom",
         message: "Visitas são eventos extraordinários.",
       });
-    if (
-      v.kind === "VISIT" &&
-      new Date(`${v.date}T12:00:00Z`).getUTCDay() !== 0
-    )
-      ctx.addIssue({ code: "custom", message: "Visitas devem ocorrer aos domingos." });
+    if (v.kind === "VISIT" && new Date(`${v.date}T12:00:00Z`).getUTCDay() !== 0)
+      ctx.addIssue({
+        code: "custom",
+        message: "Visitas devem ocorrer aos domingos.",
+      });
     if (v.kind === "VISIT" && !v.assistedId && v.visitSite !== "ALTEVITA")
       ctx.addIssue({
         code: "custom",
@@ -441,7 +441,9 @@ export function generate(data: Data, month: string): Schedule {
         .some((a) => {
           const x = events.find((x) => x.id === a.eventId);
           return (
-            x && Math.abs(Date.parse(x.date) - Date.parse(e.date)) <= 86400000
+            x &&
+            (Math.abs(Date.parse(x.date) - Date.parse(e.date)) === 86400000 ||
+              (x.date === e.date && x.kind === "MASS" && e.kind === "MASS"))
           );
         });
     const nearby = (m: Minister) =>
@@ -697,14 +699,20 @@ export function advisories(s: Schedule) {
     const own = s.assignments
       .filter((a) => a.ministerId === m.id)
       .map((a) => s.events.find((e) => e.id === a.eventId))
-      .filter((e): e is Event => !!e)
+      .filter((e): e is Event => !!e && !e.cancelled)
       .sort((a, b) => a.date.localeCompare(b.date));
-    for (let i = 1; i < own.length; i++) {
-      const distance = Date.parse(own[i].date) - Date.parse(own[i - 1].date);
-      if (distance === 86400000)
-        result.push(
-          `${ministerDisplayName(m)}: compromissos em dias consecutivos.`,
-        );
+    for (let i = 0; i < own.length; i++) {
+      for (const next of own.slice(i + 1)) {
+        const distance = Date.parse(next.date) - Date.parse(own[i].date);
+        if (distance === 0 && own[i].kind === "MASS" && next.kind === "MASS")
+          result.push(
+            `${ministerDisplayName(m)}: duas missas no mesmo dia (${own[i].date}).`,
+          );
+        if (distance === 86400000)
+          result.push(
+            `${ministerDisplayName(m)}: compromissos em dias consecutivos.`,
+          );
+      }
     }
   }
   return [...new Set(result)];
@@ -716,9 +724,7 @@ export function overlappingAgenda(s: Schedule) {
       .slice(index + 1)
       .filter(
         (other) =>
-          !event.cancelled &&
-          !other.cancelled &&
-          overlaps(event, other),
+          !event.cancelled && !other.cancelled && overlaps(event, other),
       )
       .map(
         (other) =>
