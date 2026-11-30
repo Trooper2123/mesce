@@ -138,18 +138,34 @@ async function enqueueEmailDelta(
   applicationUrl: string,
 ) {
   if (!enabled("MESCE_EMAIL_SEND_ENABLED")) return;
+  const desired = assignmentEvents(current);
+  const desiredMinisters = [...desired.keys()];
+  const desiredEvents = [
+    ...new Set([...desired.values()].flatMap((events) => [...events.keys()])),
+  ];
   const states = await client.query(
     `SELECT minister_id,event_id,sequence,fingerprint,state,mail_status,payload
-     FROM mesce_calendar_delivery_state WHERE month=$1 FOR UPDATE`,
-    [month],
+     FROM mesce_calendar_delivery_state
+     WHERE month=$1 OR (minister_id=ANY($2::uuid[]) AND event_id=ANY($3::uuid[]))
+     FOR UPDATE`,
+    [month, desiredMinisters, desiredEvents],
+  );
+  const desiredPairs = new Set(
+    [...desired].flatMap(([ministerId, events]) =>
+      [...events.keys()].map((eventId) => `${ministerId}:${eventId}`),
+    ),
+  );
+  const relevantStates = states.rows.filter(
+    (row) =>
+      row.month === month ||
+      desiredPairs.has(`${row.minister_id}:${row.event_id}`),
   );
   const existing = new Map(
-    states.rows.map((row) => [`${row.minister_id}:${row.event_id}`, row]),
+    relevantStates.map((row) => [`${row.minister_id}:${row.event_id}`, row]),
   );
-  const desired = assignmentEvents(current);
   const ministerIds = new Set<string>([
     ...desired.keys(),
-    ...states.rows.map((row) => String(row.minister_id)),
+    ...relevantStates.map((row) => String(row.minister_id)),
   ]);
   const owners = await activeEmailOwners(client, [...ministerIds]);
   const processed = new Set<string>();
@@ -679,11 +695,25 @@ async function sendOutbox(row: OutboxRow) {
     const allowed = await pool().query(
       `SELECT 1 FROM mesce_access a JOIN mesce_delivery_preferences p
        ON p.minister_id=a.minister_id AND p.auth0_sub=a.auth0_sub
+       JOIN mesce_records r ON r.id=a.minister_id AND r.kind='minister'
        WHERE a.minister_id=$1 AND a.status='ACTIVE' AND a.auth0_sub IS NOT NULL
+       AND r.payload IS NOT NULL
        AND a.email_hmac=$2 AND p.email_enabled=true`,
       [row.minister_id, payload.recipientHash],
     );
     if (!allowed.rowCount) return "OBSOLETE" as const;
+    const minister = await pool().query(
+      `SELECT payload FROM mesce_records WHERE id=$1 AND kind='minister'`,
+      [row.minister_id],
+    );
+    const currentMinister = minister.rows[0]
+      ? (decrypt(minister.rows[0].payload) as {
+          active?: boolean;
+          former?: boolean;
+        })
+      : undefined;
+    if (!currentMinister?.active || currentMinister.former)
+      return "OBSOLETE" as const;
     const transport = mailTransport();
     if (!transport) throw new Error("SMTP_NOT_CONFIGURED");
     const event = payload.event as InviteEvent;
@@ -730,12 +760,19 @@ async function sendOutbox(row: OutboxRow) {
   if (!vapidPublic || !vapidPrivate || !vapidSubject)
     throw new Error("VAPID_NOT_CONFIGURED");
   const result = await pool().query(
-    `SELECT s.payload FROM mesce_push_subscriptions s
+    `SELECT s.payload,r.payload AS minister_payload FROM mesce_push_subscriptions s
      JOIN mesce_access a ON a.minister_id=s.minister_id AND a.auth0_sub=s.auth0_sub
+     JOIN mesce_records r ON r.id=s.minister_id AND r.kind='minister'
      WHERE s.id=$1 AND s.minister_id=$2 AND s.revoked_at IS NULL AND a.status='ACTIVE'`,
     [payload.subscriptionId, row.minister_id],
   );
   if (!result.rows[0]) return "OBSOLETE" as const;
+  const currentMinister = decrypt(result.rows[0].minister_payload) as {
+    active?: boolean;
+    former?: boolean;
+  };
+  if (!currentMinister.active || currentMinister.former)
+    return "OBSOLETE" as const;
   setVapidDetails(
     vapidSubject.includes(":") ? vapidSubject : `mailto:${vapidSubject}`,
     vapidPublic,

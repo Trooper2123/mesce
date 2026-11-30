@@ -110,6 +110,8 @@ function currentAssignments(
   const latest = new Set(latestPublished(data).map((schedule) => schedule.id));
   const active = new Map<string, CalendarEntry>();
   const historical = new Map<string, CalendarEntry>();
+  const sequences = new Map<string, number>();
+  const latestEntries = new Map<string, CalendarEntry>();
   const historyCutoff = new Date(now.getTime() - 30 * 86400000);
 
   const orderedSchedules = [...schedules].sort(
@@ -135,6 +137,9 @@ function currentAssignments(
         modifiedAt: updatedAt,
         cancelled: false,
       };
+      const priorSequence = sequences.get(entry.uid) ?? -1;
+      sequences.set(entry.uid, Math.max(priorSequence, entry.sequence));
+      if (entry.sequence >= priorSequence) latestEntries.set(entry.uid, entry);
       historical.set(entry.uid, entry);
       const currentEvent = liveEvents?.get(event.id);
       const explicitlyCancelled =
@@ -142,9 +147,10 @@ function currentAssignments(
       if (latest.has(schedule.id) && !event.cancelled && !explicitlyCancelled)
         active.set(entry.uid, entry);
       else if (explicitlyCancelled) {
+        const sequence = (sequences.get(entry.uid) ?? entry.sequence) + 1;
         historical.set(entry.uid, {
           ...entry,
-          sequence: entry.sequence + 1,
+          sequence,
           modifiedAt: currentEvent?.updatedAt ?? updatedAt,
           cancelled: true,
         });
@@ -163,15 +169,32 @@ function currentAssignments(
         .sort((a, b) => b.schedule.revision - a.schedule.revision)[0];
       historical.set(uid, {
         ...entry,
-        sequence: Math.max(entry.sequence, relevant?.schedule.revision ?? 0),
+        sequence:
+          Math.max(
+            sequences.get(uid) ?? entry.sequence,
+            relevant?.schedule.revision ?? 0,
+          ) + 1,
         modifiedAt: relevant?.updatedAt ?? entry.modifiedAt,
         cancelled: true,
       });
     }
   }
-  return [...historical.values()].map(
-    (entry) => active.get(entry.uid) ?? entry,
-  );
+  return [...historical.values()].map((entry) => {
+    const current = active.get(entry.uid);
+    if (!current) return entry;
+    const latestEntry = latestEntries.get(entry.uid) ?? current;
+    const sequence = sequences.get(entry.uid) ?? current.sequence;
+    const changed =
+      latestEntry.event.date !== current.event.date ||
+      latestEntry.event.time !== current.event.time ||
+      latestEntry.event.duration !== current.event.duration ||
+      latestEntry.event.location !== current.event.location;
+    return {
+      ...current,
+      sequence: changed ? sequence + 1 : sequence,
+      modifiedAt: changed ? latestEntry.modifiedAt : current.modifiedAt,
+    };
+  });
 }
 
 export function personalCalendarIcs(

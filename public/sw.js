@@ -11,12 +11,15 @@ self.addEventListener("push", (event) => {
     typeof payload.body === "string"
       ? payload.body
       : "Há uma atualização nas suas atividades. Abra o MESCE para consultar.";
+  const url = ["/minhas-escalas", "/impedimentos"].includes(payload.url)
+    ? payload.url
+    : "/minhas-escalas";
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
       icon: "/icon.svg",
       badge: "/icon.svg",
-      data: { url: "/minhas-escalas" },
+      data: { url },
     }),
   );
 });
@@ -27,9 +30,15 @@ self.addEventListener("notificationclick", (event) => {
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clients) => {
+        const url = ["/minhas-escalas", "/impedimentos"].includes(
+          event.notification.data?.url,
+        )
+          ? event.notification.data.url
+          : "/minhas-escalas";
         const existing = clients.find((client) => "focus" in client);
-        if (existing) return existing.focus();
-        return self.clients.openWindow("/minhas-escalas");
+        if (existing)
+          return existing.navigate(url).then(() => existing.focus());
+        return self.clients.openWindow(url);
       }),
   );
 });
