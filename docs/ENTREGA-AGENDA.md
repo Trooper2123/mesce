@@ -14,6 +14,8 @@
 
 A assinatura iCalendar pessoal está descrita em `docs/AGENDA-PESSOAL.md`. A integração foi implementada, mas compatibilidade e ritmo de atualização ainda precisam ser homologados em iOS e Android.
 
+Ao desativar e-mail, convites pendentes são descartados. Uma opção separada permite solicitar CANCEL para compromissos futuros cujo convite já foi aceito pelo SMTP; sem essa escolha, convites já enviados permanecem no calendário. CANCEL do opt-out mantém a validação do titular, do destino confirmado e do ministro ativo. Convites REQUEST revalidam a preferência imediatamente antes do envio.
+
 ## Configuração
 
 Aplicar as migrações até `005_delivery_outbox.sql`. Manter inicialmente as seguintes variáveis desativadas:

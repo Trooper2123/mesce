@@ -5,7 +5,9 @@ import { linkedMinister } from "@/lib/access";
 import {
   endpointHash,
   enqueueCurrentPushSummaries,
+  cancelFutureEmailInvites,
   processOutboxBatch,
+  saveEmailPreference,
   savePushSubscription,
 } from "@/lib/agenda-delivery";
 import { pool, readData, transaction } from "@/lib/store";
@@ -44,17 +46,23 @@ export async function saveEmailDeliveryPreference(form: FormData) {
     if (!minister)
       throw new Error("Cadastro de ministro ativo não localizado.");
     const enabled = form.get("enabled") === "on";
-    await client.query(
-      `INSERT INTO mesce_delivery_preferences(minister_id,auth0_sub,email_enabled)
-       VALUES($1,$2,$3) ON CONFLICT(minister_id) DO UPDATE SET
-       auth0_sub=EXCLUDED.auth0_sub,email_enabled=EXCLUDED.email_enabled,updated_at=now()`,
-      [minister.id, user.id, enabled],
-    );
+    await saveEmailPreference(client, {
+      ministerId: minister.id,
+      auth0Sub: user.id,
+      enabled,
+    });
     if (!enabled)
       await client.query(
         `UPDATE mesce_outbox SET status='OBSOLETE',updated_at=now()
          WHERE minister_id=$1 AND channel='EMAIL' AND status IN ('PENDING','RETRY')`,
         [minister.id],
+      );
+    if (!enabled && form.get("cancelFutureInvites") === "on")
+      await cancelFutureEmailInvites(
+        client,
+        data,
+        minister.id,
+        process.env.APP_BASE_URL ?? "http://localhost:3000",
       );
   });
   revalidatePath("/minhas-escalas/avisos");

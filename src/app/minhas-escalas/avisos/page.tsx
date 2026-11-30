@@ -71,6 +71,14 @@ export default async function NoticeSettingsPage() {
                 />{" "}
                 Quero receber convites e atualizações de calendário por e-mail
               </label>
+              <label className="check-row">
+                <input type="checkbox" name="cancelFutureInvites" /> Ao
+                desativar, enviar cancelamento dos convites futuros já enviados
+              </label>
+              <p className="muted">
+                Sem marcar esta opção, convites já enviados permanecem no seu
+                calendário.
+              </p>
               <button
                 className="button"
                 type="submit"

@@ -1,5 +1,12 @@
 # Histórico de alterações
 
+## 2026-11-30 19:33 (Brasília) — fix
+
+- `src/app/minhas-escalas/avisos/page.tsx` e `src/app/delivery-actions.ts`: opção explícita de cancelar compromissos futuros já enviados ao desativar e-mail; por padrão, convites existentes permanecem no calendário.
+- `src/lib/agenda-delivery.ts`: valida titular/destino confirmado e revalida elegibilidade antes do envio; exceção após opt-out limitada a CANCEL explicitamente solicitado.
+- `tests/agenda-delivery.test.ts`: testes de UUID alheio, destino não confirmado, opt-out e preferência alterada após enfileiramento.
+- Validação: testes focados (5/5), `npx tsc --noEmit`, Prettier e `git diff --check` aprovados. `cs scan` não iniciou porque recusou os diretórios de saída no Windows (erro 5); revisão manual do fluxo feita. Build e homologação SMTP/clientes de agenda não executados.
+
 ## 2026-11-30 19:01 (Brasília) — fix
 
 - `src/lib/agenda-delivery.ts`: erros do Nodemailer agora são classificados em códigos SMTP estáveis e persistidos em `mesce_outbox.result_code`. O evento de log `outbox_delivery_failed` registra somente canal, método, tentativa, estado e categoria; mensagens e respostas brutas do servidor não são expostas.
