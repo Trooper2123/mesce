@@ -616,6 +616,77 @@ type OutboxRow = {
   attempts: number;
 };
 
+const smtpTimeoutStages: Record<string, string> = {
+  CONNECT_TIMEOUT: "CONNECT",
+  GREETING_TIMEOUT: "GREETING",
+  UPGRADE_TIMEOUT: "TLS_HANDSHAKE",
+  SOCKET_TIMEOUT: "SOCKET_IDLE",
+};
+
+export function deliveryErrorCode(error: unknown, channel: "EMAIL" | "PUSH") {
+  if (!error || typeof error !== "object")
+    return channel === "EMAIL" ? "SMTP_SEND_FAILED" : "DELIVERY_ERROR";
+  const failure = error as {
+    message?: unknown;
+    code?: unknown;
+    command?: unknown;
+    originalCode?: unknown;
+    timeoutType?: unknown;
+    responseCode?: unknown;
+    statusCode?: unknown;
+    permanent?: unknown;
+  };
+  const code = typeof failure.code === "string" ? failure.code : "";
+  const responseCode = Number(failure.responseCode);
+
+  if (channel !== "EMAIL") {
+    if (failure.message === "VAPID_NOT_CONFIGURED")
+      return "VAPID_NOT_CONFIGURED";
+    const statusCode = Number(failure.statusCode);
+    return Number.isInteger(statusCode) && statusCode >= 400
+      ? String(statusCode)
+      : "DELIVERY_ERROR";
+  }
+
+  if (failure.message === "SMTP_NOT_CONFIGURED") return "SMTP_NOT_CONFIGURED";
+  if (code === "EAUTH")
+    return failure.permanent === false
+      ? "SMTP_AUTH_TEMPORARY_FAILURE"
+      : "SMTP_AUTH_FAILED";
+  if (["ENOAUTH", "EOAUTH2"].includes(code))
+    return "SMTP_AUTH_CONFIGURATION_FAILED";
+  if (code === "ETIMEDOUT")
+    return `SMTP_TIMEOUT_${smtpTimeoutStages[String(failure.timeoutType)] ?? "UNKNOWN"}`;
+  if (code === "EDNS") return "SMTP_DNS_FAILED";
+  if (code === "ECONNECTION") return "SMTP_CONNECTION_FAILED";
+  if (code === "ESOCKET") {
+    if (failure.originalCode === "ECONNREFUSED")
+      return "SMTP_CONNECTION_REFUSED";
+    if (["ECONNRESET", "EPIPE"].includes(String(failure.originalCode)))
+      return "SMTP_CONNECTION_INTERRUPTED";
+    return "SMTP_SOCKET_FAILED";
+  }
+  if (["ETLS", "EREQUIRETLS"].includes(code)) return "SMTP_TLS_FAILED";
+  if (code === "EPROTOCOL") return "SMTP_PROTOCOL_FAILED";
+  if (code === "EENVELOPE") {
+    if (failure.command === "RCPT TO") return "SMTP_RECIPIENT_REJECTED";
+    if (failure.command === "MAIL FROM") return "SMTP_SENDER_REJECTED";
+    return "SMTP_ENVELOPE_REJECTED";
+  }
+  if (code === "EMESSAGE")
+    return failure.permanent === true
+      ? "SMTP_MESSAGE_REJECTED_PERMANENT"
+      : "SMTP_MESSAGE_REJECTED_TEMPORARY";
+  if (code === "ECONFIG") return "SMTP_CONFIGURATION_FAILED";
+  if (code === "EABORT") return "SMTP_SEND_ABORTED";
+  if (code === "EMAXLIMIT") return "SMTP_CONNECTION_LIMIT_REACHED";
+  if (Number.isInteger(responseCode) && responseCode >= 400)
+    return failure.permanent === true
+      ? "SMTP_SERVER_REJECTED_PERMANENT"
+      : "SMTP_SERVER_REJECTED_TEMPORARY";
+  return "SMTP_SEND_FAILED";
+}
+
 function mailTransport() {
   const host = process.env.MESCE_SMTP_HOST;
   const user = process.env.MESCE_SMTP_USER;
@@ -805,16 +876,7 @@ async function finishOutbox(
   try {
     await client.query("BEGIN");
     const status = typeof result === "string" ? result : result?.status;
-    const providerStatus =
-      error && typeof error === "object" && "statusCode" in error
-        ? Number((error as { statusCode: number }).statusCode)
-        : 0;
-    const knownError =
-      error instanceof Error &&
-      ["SMTP_NOT_CONFIGURED", "VAPID_NOT_CONFIGURED"].includes(error.message)
-        ? error.message
-        : "DELIVERY_ERROR";
-    const code = providerStatus ? String(providerStatus) : knownError;
+    const code = error ? deliveryErrorCode(error, row.channel) : "";
     const terminal = status === "OBSOLETE" || (!result && row.attempts >= 5);
     const invalidPushEndpoint =
       row.channel === "PUSH" && ["404", "410"].includes(code);
@@ -871,6 +933,14 @@ async function finishOutbox(
         );
     }
     await client.query("COMMIT");
+    if (error)
+      console.warn("outbox_delivery_failed", {
+        channel: row.channel,
+        method: row.method,
+        attempt: row.attempts,
+        status: nextStatus,
+        resultCode: code,
+      });
   } catch (failure) {
     await client.query("ROLLBACK");
     throw failure;

@@ -1,5 +1,11 @@
 # Histórico de alterações
 
+## 2026-11-30 19:01 (Brasília) — fix
+
+- `src/lib/agenda-delivery.ts`: erros do Nodemailer agora são classificados em códigos SMTP estáveis e persistidos em `mesce_outbox.result_code`. O evento de log `outbox_delivery_failed` registra somente canal, método, tentativa, estado e categoria; mensagens e respostas brutas do servidor não são expostas.
+- `tests/agenda-delivery.test.ts` cobre autenticação, timeout, rejeição de destinatário, TLS, rejeição temporária e fallback seguro. `docs/ENTREGA-AGENDA.md` documenta os códigos.
+- Validação: typecheck, testes focados e formatação pendentes.
+
 ## 2026-11-30 — test/docs
 
 - `tests/personal-calendar.test.ts` e `tests/calendar-invite.test.ts`: cobertura de isolamento/minimização do feed, status publicado, folding UTF-8, RSVP sem aceite e visita como evento de dia inteiro. O caso de remarcação entre competências encontrou sequência não monotônica; `src/lib/personal-calendar.ts` agora compara a revisão mais alta entre competências.

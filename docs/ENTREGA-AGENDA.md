@@ -5,6 +5,7 @@
 - Publicação e cancelamento enfileiram entregas na mesma transação que grava a escala.
 - O processador imediato é aguardado depois do commit; falhas permanecem na fila.
 - O endpoint `/api/jobs/outbox` processa lotes autenticados e permite retentativas.
+- Falhas de envio persistem categorias estáveis em `mesce_outbox.result_code` e emitem o evento estruturado `outbox_delivery_failed` com canal, método, tentativa e estado. SMTP usa códigos como `SMTP_AUTH_FAILED`, `SMTP_TIMEOUT_GREETING`, `SMTP_DNS_FAILED`, `SMTP_RECIPIENT_REJECTED` e `SMTP_SERVER_REJECTED_PERMANENT`; o texto/response bruto do provedor não é guardado nem registrado.
 - Convites são individuais, com um evento por e-mail, UID estável e sequência crescente. O conteúdo evita identificar assistidos. RSVP não representa confirmação de presença no MESCE.
 - Push só é inscrito após clique explícito e permissão do navegador; abre o destino interno permitido pelo payload.
 - Preferências de e-mail e inscrições push ficam associadas ao ministro e à sessão autenticada. E-mail começa desativado.
