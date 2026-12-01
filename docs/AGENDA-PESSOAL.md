@@ -29,8 +29,12 @@ competências futuras já publicadas, sem substituir os meses anteriores.
    cancelamento e privacidade. Homologar iOS e Android separadamente antes de
    habilitar em produção.
 
-O recurso não envia e-mails ou push. Nodemailer e Web Push continuam separados
-e dependem das issues #71–75 e #32, respectivamente.
+O feed iCalendar pessoal é somente leitura e é o canal principal de
+sincronização. Nodemailer/SMTP e Web Push estão implementados como canais
+separados nas issues #68–73 e #32. Os canais começam desabilitados; cada pessoa
+pode habilitá-los explicitamente. Se ativar mais de um, poderá receber avisos
+redundantes. SMTP usa o e-mail verificado da conta, sem endereço alternativo
+nesta etapa.
 
 ## Credencial e privacidade
 
@@ -55,7 +59,8 @@ Esta entrega inicia a issue #67 pela assinatura pessoal priorizada na issue
 #76. Ainda requer homologação em dispositivos reais. Não confirma integração
 comportamental de cada cliente de calendário.
 
-O transporte Nodemailer/SMTP, outbox durável e Web Push foram iniciados nesta
-etapa. Procedimentos de configuração, retentativa e limites de homologação
-estão em `docs/ENTREGA-AGENDA.md`. A habilitação em produção depende de revisão
-de logs, migração e validação em dispositivos reais.
+O transporte Nodemailer/SMTP, a outbox durável e Web Push também estão
+implementados; veja `docs/ENTREGA-AGENDA.md` para configuração e limites. Ainda
+faltam testes de integração do SMTP/outbox e homologação da assinatura nos
+clientes reais de iOS e Android. A habilitação em produção depende da revisão
+de logs, migração e aceite dessas etapas.

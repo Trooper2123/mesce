@@ -21,11 +21,11 @@ A especificação [OpenAPI 3.1](docs/openapi.yaml) documenta os Route Handlers H
 - PDF interno das versões aprovadas/publicadas, com paginação e sem dados domiciliares, telefones, nomes de assistidos ou observações privadas.
 - Área do ministro: compromissos publicados e dados do assistido somente nas próprias visitas da última revisão publicada.
 - A coordenação consulta a lista de ministros por situação; cada usuário gerencia seus próprios dados, e a coordenação mantém perfil de contato próprio.
-- Dados pessoais cifrados com AES-256-GCM, consultas parametrizadas, auditoria e autorização no servidor. Sem cache offline de cadastros. Manifesto e ícone para identificação do aplicativo; não há service worker nem promessa de suporte offline.
+- Dados pessoais cifrados com AES-256-GCM, consultas parametrizadas, auditoria e autorização no servidor. Sem cache offline de cadastros. Manifesto, ícone e service worker para notificações push; não há cache offline nem promessa de suporte offline.
 
 ## Executar localmente
 
-Requisito: Node.js 24 e PostgreSQL 17+ (ou conexão PostgreSQL gerenciada).
+Requisito: Node.js 26 e PostgreSQL 17+ (ou conexão PostgreSQL gerenciada).
 
 ```sh
 npm ci

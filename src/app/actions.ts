@@ -179,6 +179,12 @@ export async function save(form: FormData) {
             .flatMap((schedule) => schedule.assignments)
             .filter((assignment) => assignment.ministerId === id).length;
         await write(client, "minister", minister);
+        if (!minister.active || minister.former)
+          await client.query(
+            `UPDATE mesce_outbox SET status='OBSOLETE',updated_at=now()
+             WHERE minister_id=$1 AND status IN ('PENDING','RETRY')`,
+            [minister.id],
+          );
         await syncMinisterEmail(client, minister.id, minister.email, user.id);
       } else if (kind === "assisted") {
         const groupVisit = form.has("groupVisit");

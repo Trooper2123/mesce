@@ -25,10 +25,14 @@ const invite = (method: CalendarInvite["method"]): CalendarInvite => ({
 });
 
 test("convite de visita usa resumo genérico e não inclui endereço", () => {
-  const calendar = buildCalendarInvite(invite("REQUEST"));
+  const calendar = buildCalendarInvite(invite("REQUEST")).replace(
+    /\r\n[ \t]/g,
+    "",
+  );
   assert.match(calendar, /METHOD:REQUEST/);
   assert.match(calendar, /SUMMARY:Visita a assistido/);
-  assert.match(calendar, /DTSTART:20301103T110000Z/);
+  assert.match(calendar, /DTSTART;VALUE=DATE:20301103/);
+  assert.match(calendar, /RSVP=FALSE:mailto:ministro@example.invalid/);
   assert.ok(!calendar.includes("Endereço privado"));
   assert.ok(!calendar.includes("LOCATION:"));
 });

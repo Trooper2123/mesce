@@ -138,9 +138,9 @@ P0 bloqueia aceite/release por integridade ou autorização. P1 cobre a operaç�
 | OPS-01 | P0 / C, A    | Simular indisponibilidade/falha no meio de lote em ambiente de teste.                                   | Rollback; mensagem segura; sem dados/segredos em logs; nenhuma gravação parcial.                                                                                                 |
 | UX-01  | P1 / C, A    | Navegar com teclado e tela estreita; usar seletores, cards, calendário e troca de papel.                | Rótulos e foco visíveis; ações alcançáveis; rolagem horizontal sinalizada quando necessária; cor não é único indicador; validação preserva campos.                               |
 
-## Planejamento futuro — bloqueado por implementação
+## Agenda externa e push — automação parcial; homologação pendente
 
-Estas funcionalidades foram mapeadas nas issues; não estão aprovadas nem disponíveis apenas porque existem neste plano. Usar habilitação por feature flag e ambiente de teste quando implementadas.
+Assinatura pessoal ICS, Nodemailer/outbox e Web Push estão implementados por feature flag. Os casos abaixo combinam verificação automatizada e homologação manual; sua presença no plano não comprova execução. Manter as flags desligadas até validar em ambiente controlado.
 
 | ID      | Issue         | Cenário a executar depois da implementação                                                       | Resultado esperado                                                                                                                     |
 | ------- | ------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -163,15 +163,15 @@ Recusa/aceite/contraproposta do calendário nunca altera a designação, impedim
 
 ## Cobertura automatizada e limites
 
-| Área                             | Arquivos de referência                                                                                    | Ainda exige homologação                                                               |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Identidade, Preview e roteamento | `tests/mvp.test.ts`, `tests/preview-roles.test.ts`, `tests/auth-routing.test.ts`, `tests/config.test.ts`  | Login Auth0, cookies/origens reais, troca no navegador e links diretos.               |
-| Cadastros/CSV/equipes            | `tests/feedback.test.ts`, `tests/assisted-csv.test.ts`, `tests/preferred-name-dates.test.ts`              | Upload, feedback, persistência após recarga e interação dos formulários.              |
-| Agenda, séries e impedimentos    | `tests/event-agenda.test.ts`, `tests/operational-changes.test.ts`, `tests/testsprite-regressions.test.ts` | Cards, filtros, calendário, envio de ações e mensagens no Preview.                    |
-| Catálogo/preferências            | `tests/locations.test.ts`                                                                                 | Autorização por URL/ação real, seleção múltipla, rename/inativação no fluxo completo. |
-| Gerador, acesso e relatórios     | `tests/domain.test.ts`, `tests/privacy.test.ts`, `tests/reports.test.ts`                                  | Cenários publicados com A/B, negativa real e comparação com o PDF.                    |
-| PDF e PostgreSQL                 | `tests/pdf-layout.test.ts`, `tests/store.test.ts` e testes PGlite dos módulos                             | Inspeção visual exportada, runtime PostgreSQL externo e comportamento em falha.       |
-| Agenda externa/push              | Issues #32 e #67–76                                                                                       | Bloqueados por implementação; futuras provas em dispositivos reais e sandbox.         |
+| Área                             | Arquivos de referência                                                                                    | Ainda exige homologação                                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identidade, Preview e roteamento | `tests/mvp.test.ts`, `tests/preview-roles.test.ts`, `tests/auth-routing.test.ts`, `tests/config.test.ts`  | Login Auth0, cookies/origens reais, troca no navegador e links diretos.                                                                       |
+| Cadastros/CSV/equipes            | `tests/feedback.test.ts`, `tests/assisted-csv.test.ts`, `tests/preferred-name-dates.test.ts`              | Upload, feedback, persistência após recarga e interação dos formulários.                                                                      |
+| Agenda, séries e impedimentos    | `tests/event-agenda.test.ts`, `tests/operational-changes.test.ts`, `tests/testsprite-regressions.test.ts` | Cards, filtros, calendário, envio de ações e mensagens no Preview.                                                                            |
+| Catálogo/preferências            | `tests/locations.test.ts`                                                                                 | Autorização por URL/ação real, seleção múltipla, rename/inativação no fluxo completo.                                                         |
+| Gerador, acesso e relatórios     | `tests/domain.test.ts`, `tests/privacy.test.ts`, `tests/reports.test.ts`                                  | Cenários publicados com A/B, negativa real e comparação com o PDF.                                                                            |
+| PDF e PostgreSQL                 | `tests/pdf-layout.test.ts`, `tests/store.test.ts` e testes PGlite dos módulos                             | Inspeção visual exportada, runtime PostgreSQL externo e comportamento em falha.                                                               |
+| Agenda externa/push              | `tests/personal-calendar.test.ts`, `tests/calendar-invite.test.ts`, `tests/agenda-delivery.test.ts`       | Autorização do endpoint e SMTP/outbox precisam de testes de integração; assinatura e push exigem homologação em dispositivos reais e sandbox. |
 
 A suíte é executada com o comando do projeto. Neste runtime, o PGlite já apresentou falha nativa de V8/Wasm; a alternativa conhecida é:
 
@@ -188,7 +188,7 @@ Executar também `npm run typecheck`, `npm run format:check` e `npm run build` q
 3. Executar impedimentos/séries e geração/revisão/aprovação/publicação; conferir persistência e auditoria.
 4. Conferir notificações internas, relatórios, PDFs e experiência responsiva/teclado.
 5. Executar Auth0 real em ensaio autorizado separado e comparar evidências com a sessão Preview.
-6. Manter CAL/PUSH bloqueados até implementação; depois homologar iOS e Android separadamente.
+6. Manter CAL/PUSH desabilitados até concluir testes de integração e homologar iOS e Android separadamente.
 
 Aceite da entrega: todos os P0 implementados executados e aprovados; P1 principais aprovados ou desvio explicitamente aceito; nenhuma pendência de autorização, gravação parcial, conflito de escala ou exposição de dados. Casos futuros ficam fora do aceite da entrega atual, mas bloqueiam a liberação da respectiva integração.
 

@@ -26,6 +26,25 @@ const enabled = (name: string) => process.env[name] === "true";
 export const OUTBOX_LEASE_MS = 120_000;
 export const PUSH_TIMEOUT_MS = 30_000;
 
+export async function saveEmailPreference(
+  client: Pick<PoolClient, "query">,
+  input: { ministerId: string; auth0Sub: string; enabled: boolean },
+) {
+  const owner = await client.query(
+    `SELECT 1 FROM mesce_access WHERE minister_id=$1 AND auth0_sub=$2
+       AND status='ACTIVE' AND email_ciphertext IS NOT NULL AND email_hmac IS NOT NULL`,
+    [input.ministerId, input.auth0Sub],
+  );
+  if (!owner.rowCount)
+    throw new Error("Titular de e-mail ativo não localizado.");
+  await client.query(
+    `INSERT INTO mesce_delivery_preferences(minister_id,auth0_sub,email_enabled)
+     VALUES($1,$2,$3) ON CONFLICT(minister_id) DO UPDATE SET
+     auth0_sub=EXCLUDED.auth0_sub,email_enabled=EXCLUDED.email_enabled,updated_at=now()`,
+    [input.ministerId, input.auth0Sub, input.enabled],
+  );
+}
+
 function inviteEvent(event: Event): InviteEvent {
   return {
     id: event.id,
@@ -138,18 +157,34 @@ async function enqueueEmailDelta(
   applicationUrl: string,
 ) {
   if (!enabled("MESCE_EMAIL_SEND_ENABLED")) return;
+  const desired = assignmentEvents(current);
+  const desiredMinisters = [...desired.keys()];
+  const desiredEvents = [
+    ...new Set([...desired.values()].flatMap((events) => [...events.keys()])),
+  ];
   const states = await client.query(
     `SELECT minister_id,event_id,sequence,fingerprint,state,mail_status,payload
-     FROM mesce_calendar_delivery_state WHERE month=$1 FOR UPDATE`,
-    [month],
+     FROM mesce_calendar_delivery_state
+     WHERE month=$1 OR (minister_id=ANY($2::uuid[]) AND event_id=ANY($3::uuid[]))
+     FOR UPDATE`,
+    [month, desiredMinisters, desiredEvents],
+  );
+  const desiredPairs = new Set(
+    [...desired].flatMap(([ministerId, events]) =>
+      [...events.keys()].map((eventId) => `${ministerId}:${eventId}`),
+    ),
+  );
+  const relevantStates = states.rows.filter(
+    (row) =>
+      row.month === month ||
+      desiredPairs.has(`${row.minister_id}:${row.event_id}`),
   );
   const existing = new Map(
-    states.rows.map((row) => [`${row.minister_id}:${row.event_id}`, row]),
+    relevantStates.map((row) => [`${row.minister_id}:${row.event_id}`, row]),
   );
-  const desired = assignmentEvents(current);
   const ministerIds = new Set<string>([
     ...desired.keys(),
-    ...states.rows.map((row) => String(row.minister_id)),
+    ...relevantStates.map((row) => String(row.minister_id)),
   ]);
   const owners = await activeEmailOwners(client, [...ministerIds]);
   const processed = new Set<string>();
@@ -265,6 +300,7 @@ async function enqueueInvite(
   sequence: number,
   method: InviteMethod,
   applicationUrl: string,
+  allowOptOutCancellation = false,
 ) {
   const uid = calendarUid(snapshot.event.id, ministerId);
   const deliveryKey = hash(`email:${uid}`);
@@ -286,8 +322,53 @@ async function enqueueInvite(
       sequence,
       applicationUrl,
       dtstamp: new Date().toISOString(),
+      ...(allowOptOutCancellation && method === "CANCEL"
+        ? { allowOptOutCancellation: true }
+        : {}),
     },
   });
+}
+
+export async function cancelFutureEmailInvites(
+  client: PoolClient,
+  data: Data,
+  ministerId: string,
+  applicationUrl: string,
+  now = Date.now(),
+) {
+  const rows = await client.query(
+    `SELECT event_id,month,sequence,mail_status,payload
+       FROM mesce_calendar_delivery_state
+      WHERE minister_id=$1 AND state='ACTIVE' AND mail_status='ACCEPTED_SMTP'
+      FOR UPDATE`,
+    [ministerId],
+  );
+  for (const row of rows.rows) {
+    const snapshot = decrypt(row.payload) as InviteSnapshot;
+    if (eventInstant(snapshot.event) <= now) continue;
+    const schedule = latestPublished(data).find(
+      (item) => item.month === row.month,
+    );
+    if (!schedule) continue;
+    const sequence = Number(row.sequence) + 1;
+    const cancelled = { ...snapshot, sequence, mailStatus: "CANCEL_PENDING" };
+    await enqueueInvite(
+      client,
+      schedule.id,
+      ministerId,
+      cancelled,
+      sequence,
+      "CANCEL",
+      applicationUrl,
+      true,
+    );
+    await client.query(
+      `UPDATE mesce_calendar_delivery_state
+          SET sequence=$3,state='CANCELLED',mail_status='CANCEL_PENDING',payload=$4,updated_at=now()
+        WHERE minister_id=$1 AND event_id=$2`,
+      [ministerId, row.event_id, sequence, encrypt(cancelled)],
+    );
+  }
 }
 
 function fingerprintForMinister(
@@ -600,6 +681,77 @@ type OutboxRow = {
   attempts: number;
 };
 
+const smtpTimeoutStages: Record<string, string> = {
+  CONNECT_TIMEOUT: "CONNECT",
+  GREETING_TIMEOUT: "GREETING",
+  UPGRADE_TIMEOUT: "TLS_HANDSHAKE",
+  SOCKET_TIMEOUT: "SOCKET_IDLE",
+};
+
+export function deliveryErrorCode(error: unknown, channel: "EMAIL" | "PUSH") {
+  if (!error || typeof error !== "object")
+    return channel === "EMAIL" ? "SMTP_SEND_FAILED" : "DELIVERY_ERROR";
+  const failure = error as {
+    message?: unknown;
+    code?: unknown;
+    command?: unknown;
+    originalCode?: unknown;
+    timeoutType?: unknown;
+    responseCode?: unknown;
+    statusCode?: unknown;
+    permanent?: unknown;
+  };
+  const code = typeof failure.code === "string" ? failure.code : "";
+  const responseCode = Number(failure.responseCode);
+
+  if (channel !== "EMAIL") {
+    if (failure.message === "VAPID_NOT_CONFIGURED")
+      return "VAPID_NOT_CONFIGURED";
+    const statusCode = Number(failure.statusCode);
+    return Number.isInteger(statusCode) && statusCode >= 400
+      ? String(statusCode)
+      : "DELIVERY_ERROR";
+  }
+
+  if (failure.message === "SMTP_NOT_CONFIGURED") return "SMTP_NOT_CONFIGURED";
+  if (code === "EAUTH")
+    return failure.permanent === false
+      ? "SMTP_AUTH_TEMPORARY_FAILURE"
+      : "SMTP_AUTH_FAILED";
+  if (["ENOAUTH", "EOAUTH2"].includes(code))
+    return "SMTP_AUTH_CONFIGURATION_FAILED";
+  if (code === "ETIMEDOUT")
+    return `SMTP_TIMEOUT_${smtpTimeoutStages[String(failure.timeoutType)] ?? "UNKNOWN"}`;
+  if (code === "EDNS") return "SMTP_DNS_FAILED";
+  if (code === "ECONNECTION") return "SMTP_CONNECTION_FAILED";
+  if (code === "ESOCKET") {
+    if (failure.originalCode === "ECONNREFUSED")
+      return "SMTP_CONNECTION_REFUSED";
+    if (["ECONNRESET", "EPIPE"].includes(String(failure.originalCode)))
+      return "SMTP_CONNECTION_INTERRUPTED";
+    return "SMTP_SOCKET_FAILED";
+  }
+  if (["ETLS", "EREQUIRETLS"].includes(code)) return "SMTP_TLS_FAILED";
+  if (code === "EPROTOCOL") return "SMTP_PROTOCOL_FAILED";
+  if (code === "EENVELOPE") {
+    if (failure.command === "RCPT TO") return "SMTP_RECIPIENT_REJECTED";
+    if (failure.command === "MAIL FROM") return "SMTP_SENDER_REJECTED";
+    return "SMTP_ENVELOPE_REJECTED";
+  }
+  if (code === "EMESSAGE")
+    return failure.permanent === true
+      ? "SMTP_MESSAGE_REJECTED_PERMANENT"
+      : "SMTP_MESSAGE_REJECTED_TEMPORARY";
+  if (code === "ECONFIG") return "SMTP_CONFIGURATION_FAILED";
+  if (code === "EABORT") return "SMTP_SEND_ABORTED";
+  if (code === "EMAXLIMIT") return "SMTP_CONNECTION_LIMIT_REACHED";
+  if (Number.isInteger(responseCode) && responseCode >= 400)
+    return failure.permanent === true
+      ? "SMTP_SERVER_REJECTED_PERMANENT"
+      : "SMTP_SERVER_REJECTED_TEMPORARY";
+  return "SMTP_SEND_FAILED";
+}
+
 function mailTransport() {
   const host = process.env.MESCE_SMTP_HOST;
   const user = process.env.MESCE_SMTP_USER;
@@ -616,6 +768,54 @@ function mailTransport() {
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
   });
+}
+
+export async function emailOutboxAuthorized(
+  client: Pick<PoolClient, "query">,
+  row: Pick<OutboxRow, "minister_id" | "sequence" | "method">,
+  payload: Record<string, unknown>,
+) {
+  if (!row.method || typeof payload.eventId !== "string") return false;
+  const state = await client.query(
+    `SELECT sequence,state FROM mesce_calendar_delivery_state
+      WHERE minister_id=$1 AND event_id=$2`,
+    [row.minister_id, payload.eventId],
+  );
+  const current = state.rows[0];
+  const currentInvite =
+    row.method === "REQUEST"
+      ? current?.state === "ACTIVE" && Number(current.sequence) === row.sequence
+      : current &&
+        (Number(current.sequence) === row.sequence ||
+          (current.state === "ACTIVE" &&
+            Number(current.sequence) > row.sequence));
+  if (!currentInvite) return false;
+  const allowed = await client.query(
+    `SELECT 1 FROM mesce_access a JOIN mesce_delivery_preferences p
+       ON p.minister_id=a.minister_id AND p.auth0_sub=a.auth0_sub
+       JOIN mesce_records r ON r.id=a.minister_id AND r.kind='minister'
+      WHERE a.minister_id=$1 AND a.status='ACTIVE' AND a.auth0_sub IS NOT NULL
+        AND a.email_ciphertext IS NOT NULL AND a.email_hmac=$2
+        AND r.payload IS NOT NULL
+        AND (p.email_enabled=true OR ($3::boolean AND p.email_enabled=false))`,
+    [
+      row.minister_id,
+      payload.recipientHash,
+      row.method === "CANCEL" && payload.allowOptOutCancellation === true,
+    ],
+  );
+  if (!allowed.rowCount) return false;
+  const minister = await client.query(
+    "SELECT payload FROM mesce_records WHERE id=$1 AND kind='minister'",
+    [row.minister_id],
+  );
+  const currentMinister = minister.rows[0]
+    ? (decrypt(minister.rows[0].payload) as {
+        active?: boolean;
+        former?: boolean;
+      })
+    : undefined;
+  return !!currentMinister?.active && !currentMinister.former;
 }
 
 async function claimOutbox(owner: string): Promise<OutboxRow | undefined> {
@@ -661,29 +861,8 @@ async function sendOutbox(row: OutboxRow) {
   if (row.channel === "EMAIL") {
     if (!enabled("MESCE_EMAIL_SEND_ENABLED")) return "OBSOLETE" as const;
     const recipient = String(payload.recipient ?? "");
-    const state = await pool().query(
-      `SELECT sequence,state FROM mesce_calendar_delivery_state
-       WHERE minister_id=$1 AND event_id=$2`,
-      [row.minister_id, payload.eventId],
-    );
-    const stateRow = state.rows[0];
-    const currentInvite =
-      row.method === "REQUEST"
-        ? stateRow?.state === "ACTIVE" &&
-          Number(stateRow.sequence) === row.sequence
-        : stateRow &&
-          (Number(stateRow.sequence) === row.sequence ||
-            (stateRow.state === "ACTIVE" &&
-              Number(stateRow.sequence) > row.sequence));
-    if (!currentInvite) return "OBSOLETE" as const;
-    const allowed = await pool().query(
-      `SELECT 1 FROM mesce_access a JOIN mesce_delivery_preferences p
-       ON p.minister_id=a.minister_id AND p.auth0_sub=a.auth0_sub
-       WHERE a.minister_id=$1 AND a.status='ACTIVE' AND a.auth0_sub IS NOT NULL
-       AND a.email_hmac=$2 AND p.email_enabled=true`,
-      [row.minister_id, payload.recipientHash],
-    );
-    if (!allowed.rowCount) return "OBSOLETE" as const;
+    if (!(await emailOutboxAuthorized(pool(), row, payload)))
+      return "OBSOLETE" as const;
     const transport = mailTransport();
     if (!transport) throw new Error("SMTP_NOT_CONFIGURED");
     const event = payload.event as InviteEvent;
@@ -730,12 +909,19 @@ async function sendOutbox(row: OutboxRow) {
   if (!vapidPublic || !vapidPrivate || !vapidSubject)
     throw new Error("VAPID_NOT_CONFIGURED");
   const result = await pool().query(
-    `SELECT s.payload FROM mesce_push_subscriptions s
+    `SELECT s.payload,r.payload AS minister_payload FROM mesce_push_subscriptions s
      JOIN mesce_access a ON a.minister_id=s.minister_id AND a.auth0_sub=s.auth0_sub
+     JOIN mesce_records r ON r.id=s.minister_id AND r.kind='minister'
      WHERE s.id=$1 AND s.minister_id=$2 AND s.revoked_at IS NULL AND a.status='ACTIVE'`,
     [payload.subscriptionId, row.minister_id],
   );
   if (!result.rows[0]) return "OBSOLETE" as const;
+  const currentMinister = decrypt(result.rows[0].minister_payload) as {
+    active?: boolean;
+    former?: boolean;
+  };
+  if (!currentMinister.active || currentMinister.former)
+    return "OBSOLETE" as const;
   setVapidDetails(
     vapidSubject.includes(":") ? vapidSubject : `mailto:${vapidSubject}`,
     vapidPublic,
@@ -768,16 +954,7 @@ async function finishOutbox(
   try {
     await client.query("BEGIN");
     const status = typeof result === "string" ? result : result?.status;
-    const providerStatus =
-      error && typeof error === "object" && "statusCode" in error
-        ? Number((error as { statusCode: number }).statusCode)
-        : 0;
-    const knownError =
-      error instanceof Error &&
-      ["SMTP_NOT_CONFIGURED", "VAPID_NOT_CONFIGURED"].includes(error.message)
-        ? error.message
-        : "DELIVERY_ERROR";
-    const code = providerStatus ? String(providerStatus) : knownError;
+    const code = error ? deliveryErrorCode(error, row.channel) : "";
     const terminal = status === "OBSOLETE" || (!result && row.attempts >= 5);
     const invalidPushEndpoint =
       row.channel === "PUSH" && ["404", "410"].includes(code);
@@ -834,6 +1011,14 @@ async function finishOutbox(
         );
     }
     await client.query("COMMIT");
+    if (error)
+      console.warn("outbox_delivery_failed", {
+        channel: row.channel,
+        method: row.method,
+        attempt: row.attempts,
+        status: nextStatus,
+        resultCode: code,
+      });
   } catch (failure) {
     await client.query("ROLLBACK");
     throw failure;
