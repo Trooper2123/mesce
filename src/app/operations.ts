@@ -5,32 +5,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { actor, coordinator, assertCurrentActor } from "@/lib/auth";
 import { transaction, write, audit } from "@/lib/store";
-import { importLegacy } from "@/lib/legacy";
 import { encrypt } from "@/lib/crypto";
 import {
   planAbsenceWithdrawal,
   planEventChange,
 } from "@/lib/operational-changes";
-export async function legacyImportAction() {
-  const user = await coordinator();
-  try {
-    await transaction(async (client) => {
-      await assertCurrentActor(client, user, true);
-      await importLegacy(client, user.id);
-    });
-  } catch (e) {
-    redirect(
-      "/configuracao?error=" +
-        encodeURIComponent(
-          e instanceof Error && !("code" in e)
-            ? e.message
-            : "Falha na importação; operação revertida.",
-        ),
-    );
-  }
-  revalidatePath("/", "layout");
-  redirect("/configuracao?saved=1");
-}
 export async function withdrawAbsence(form: FormData) {
   const user = await actor();
   try {
