@@ -35,7 +35,7 @@ export async function GET(
   try {
     const database = pool();
     const owner = await database.query(
-      `SELECT f.minister_id, f.auth0_sub
+      `SELECT f.minister_id
        FROM mesce_calendar_feeds f
        JOIN mesce_access a
          ON a.auth0_sub=f.auth0_sub
@@ -48,18 +48,6 @@ export async function GET(
     if (!owner.rows[0]) return unavailable();
 
     const ministerId = String(owner.rows[0].minister_id);
-    const auth0Sub = String(owner.rows[0].auth0_sub);
-    const legacy = await database.query(
-      "SELECT to_regclass('mesce_dev.actors') AS table_name",
-    );
-    if (legacy.rows[0]?.table_name) {
-      const actor = await database.query(
-        "SELECT active FROM mesce_dev.actors WHERE auth0_sub=$1",
-        [auth0Sub],
-      );
-      if (actor.rows[0] && actor.rows[0].active !== true) return unavailable();
-    }
-
     const [ministerRow, scheduleRows, eventRows] = await Promise.all([
       database.query(
         "SELECT payload FROM mesce_records WHERE id=$1 AND kind='minister'",
