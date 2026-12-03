@@ -97,7 +97,7 @@ Os testes usam apenas dados sintéticos. A integração SQL executa a migração
 A evolução da auditoria está rastreada em [TASKS.md](TASKS.md), com 43 issues no GitHub. Esta branch implementa:
 
 - Lista de e-mails autorizados pela coordenação, ativação após login com e-mail verificado e conclusão de cadastro; nenhum token, convite ou serviço Resend.
-- Vínculo persistido por Auth0 sub e revogação; coordenação legada ativa continua reconhecida.
+- Vínculo persistido por Auth0 sub e revogação; autorização persistida em mesce_access, com bootstrap administrativo controlado.
 - Meus dados: edição pelo próprio ministro, com campos protegidos e validação no servidor.
 - Sessão de homologação somente em Preview, com senha server-side, cookie cifrado e limite de tentativas; nunca funciona em Production.
 - Agendamentos futuros em Brasília; cancelamento com justificativa e calendário de domingos.
@@ -106,7 +106,7 @@ A evolução da auditoria está rastreada em [TASKS.md](TASKS.md), com 43 issues
 - Prioridade por escassez e busca limitada para melhorar cobertura; vagas que excedam o orçamento de busca exigem revisão humana, sem promessa de ótimo global.
 - PDF geral sem campos livres das visitas e guia de visitas com contatos restrito aos responsáveis e à coordenação.
 
-**Migrações:** executar os arquivos SQL na ordem, primeiro em banco isolado. O script `db:migrate` é aditivo e transacional. A tela Configuração oferece importação não destrutiva de ministros/assistidos/celebrações legados. Ela exige a chave original; falha em decifrar ou presença de visitas/impedimentos/designações ainda não mapeadas reverte toda a importação. Os formatos cifrados Go e Next.js são diferentes.
+**Migrações:** executar os arquivos SQL na ordem, primeiro em banco isolado. O script `db:migrate` é aditivo e transacional. Não há dados legados em produção; a importação Go foi descontinuada.
 
 **Auth0 existente:** a callback padrão foi mantida em `/api/auth/callback` para compatibilidade com a aplicação já configurada. O login do SDK continua em `/auth/login`. Não é necessário criar outro tenant. Não copiar credenciais Production para Preview.
 
