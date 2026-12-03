@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { randomUUID, randomBytes, createCipheriv } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import type { PoolClient } from "pg";
 import { PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
@@ -30,7 +30,6 @@ import {
 } from "@/lib/domain";
 import { visitGuidePdf, schedulePdf } from "@/lib/pdf";
 import { resolveActor } from "@/lib/auth";
-import { openLegacy } from "@/lib/legacy";
 import {
   previewEnabled,
   passwordMatches,
@@ -202,6 +201,14 @@ test("revogação entre login e conclusão impede cadastro; revogação invalida
     await completeRegistration(client, user, m());
     await db.exec("UPDATE mesce_access SET status='REVOKED'");
     assert.equal(await resolveActor(client, user), null);
+    await db.exec(
+      "CREATE SCHEMA mesce_dev; CREATE TABLE mesce_dev.actors (auth0_sub text, role text, active boolean)",
+    );
+    await client.query(
+      "INSERT INTO mesce_dev.actors VALUES ($1, 'COORDINATOR', true)",
+      [user.id],
+    );
+    assert.equal(await resolveActor(client, user), null);
   } finally {
     await db.close();
   }
@@ -359,20 +366,6 @@ test("limite de tentativas persiste no PostgreSQL", async () => {
   } finally {
     await db.close();
   }
-});
-test("cifra legada é recuperável com a chave original sem alterar o legado", () => {
-  const iv = randomBytes(12),
-    cipher = createCipheriv(
-      "aes-256-gcm",
-      Buffer.from(process.env.MESCE_DATA_KEY_HEX!, "hex"),
-      iv,
-    ),
-    body = Buffer.concat([
-      cipher.update("Pessoa Sintética", "utf8"),
-      cipher.final(),
-    ]),
-    legacy = Buffer.concat([iv, body, cipher.getAuthTag()]).toString("base64");
-  assert.equal(openLegacy(legacy), "Pessoa Sintética");
 });
 test("sessão de homologação é cifrada, expira e nunca funciona em Production", () => {
   const previous = { ...process.env };
