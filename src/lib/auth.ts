@@ -63,29 +63,6 @@ export async function resolveActor(
       };
     if (user.previewRole !== "MINISTER") return null;
   }
-  const legacyTable = user.preview
-    ? { rows: [] }
-    : await db.query("SELECT to_regclass('mesce_dev.actors') AS table_name");
-  if (legacyTable.rows[0]?.table_name) {
-    const legacy = await db.query(
-      "SELECT role,active FROM mesce_dev.actors WHERE auth0_sub=$1",
-      [user.id],
-    );
-    if (legacy.rows[0]) {
-      if (!legacy.rows[0].active) return null;
-      if (legacy.rows[0].role === "COORDINATOR") {
-        const own = await db.query(
-          "SELECT minister_id FROM mesce_access WHERE auth0_sub=$1",
-          [user.id],
-        );
-        return {
-          ...user,
-          coordinator: true,
-          ministerId: own.rows[0]?.minister_id,
-        };
-      }
-    }
-  }
   const access = await findAccess(db, user);
   if (access) {
     if (user.preview && access.role !== "MINISTER") return null;
