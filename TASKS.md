@@ -6,13 +6,13 @@ Plano de ajustes visuais do design audit: [especificação](docs/DESIGN-AUDIT-SP
 
 ## Escopo do MVP
 
-Allowlist → login → conclusão de cadastro; ministro edita o próprio cadastro; cadastros protegidos; agendamentos futuros; impedimentos e resposta mensal; revisão/aprovação/publicação e PDF protegido. A implantação em produção exige validação real e migração antes de promover.
+Allowlist → login → conclusão de cadastro; ministro edita o próprio cadastro; cadastros protegidos; agendamentos futuros; impedimentos e resposta mensal; revisão/aprovação/publicação e PDF protegido. A implantação em produção exige validação real antes de promover. Não há dados legados em produção.
 
 | Auditoria | Task                                                                                                          | Prioridade | Estado desta entrega                  |
 | --------- | ------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- |
 | A-01      | [#3 — Preservação de perfis e identidade existentes](https://github.com/Trooper2123/mesce/issues/3)           | P0         | Parcial; detalhes em MVP-RELEASE      |
 | A-02      | [#5 — Fluxo de homologação configurado](https://github.com/Trooper2123/mesce/issues/5)                        | P0         | Parcial; detalhes em MVP-RELEASE      |
-| A-03      | [#6 — Migração e reconciliação dos dados Go → Next.js](https://github.com/Trooper2123/mesce/issues/6)         | P0         | Parcial; detalhes em MVP-RELEASE      |
+| A-03      | [#6 — Migração e reconciliação dos dados Go → Next.js](https://github.com/Trooper2123/mesce/issues/6)         | P0         | Obsoleto; sem dados legados |
 | A-04      | [#4 — Agenda adicionada/alterada durante revisão](https://github.com/Trooper2123/mesce/issues/4)              | P0         | Implementada; homologação pendente    |
 | A-05      | [#2 — Maior cobertura possível de vagas](https://github.com/Trooper2123/mesce/issues/2)                       | P0         | Parcial; detalhes em MVP-RELEASE      |
 | A-06      | [#11 — Conflitos entre meses e escalas vigentes](https://github.com/Trooper2123/mesce/issues/11)              | P0         | Implementada; homologação pendente    |
