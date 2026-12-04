@@ -1,5 +1,5 @@
 import { actor } from "@/lib/auth";
-import { readData, transaction, audit } from "@/lib/store";
+import { readPdfData, pool, audit } from "@/lib/store";
 import { latestPublished } from "@/lib/domain";
 import { canDownload } from "@/lib/access";
 import { visitGuidePdf } from "@/lib/pdf";
@@ -10,7 +10,11 @@ export async function GET(
 ) {
   const user = await actor();
   const { id } = await params;
-  const data = await readData();
+  const data = await readPdfData(
+    id,
+    user.coordinator ? undefined : user.ministerId,
+    !user.coordinator,
+  );
   const s = data.schedules.find((s) => s.id === id);
   if (!s || !s.assistedSnapshot || !canDownload(user, data, s))
     return Response.json(
@@ -36,9 +40,7 @@ export async function GET(
     s,
     user.coordinator ? undefined : user.ministerId,
   );
-  await transaction(async (client) =>
-    audit(client, user.id, "visits:pdf-download", s.id),
-  );
+  await audit(pool(), user.id, "visits:pdf-download", s.id);
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
