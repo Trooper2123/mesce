@@ -43,8 +43,37 @@ export async function readData(client?: PoolClient): Promise<Data> {
     : { ...defaultSettings };
   return data;
 }
+// Read only the records required by PDF authorization.
+export async function readPdfData(
+  scheduleId: string,
+  ministerId?: string,
+  includeHistory = false,
+  client: Pick<PoolClient, "query"> = pool(),
+): Promise<Data> {
+  const data = emptyData();
+  const schedules = await client.query(
+    includeHistory
+      ? "SELECT payload FROM mesce_records WHERE kind='schedule' ORDER BY created_at,id"
+      : "SELECT payload FROM mesce_records WHERE kind='schedule' AND id::text=$1",
+    includeHistory ? [] : [scheduleId],
+  );
+  data.schedules = schedules.rows.map(
+    (row) => decrypt(row.payload) as Data["schedules"][number],
+  );
+  if (ministerId) {
+    const ministers = await client.query(
+      "SELECT payload FROM mesce_records WHERE kind='minister' AND id=$1",
+      [ministerId],
+    );
+    data.ministers = ministers.rows.map(
+      (row) => decrypt(row.payload) as Data["ministers"][number],
+    );
+  }
+  return data;
+}
+
 export async function audit(
-  client: PoolClient,
+  client: Pick<PoolClient, "query">,
   actor: string,
   action: string,
   id?: string,
