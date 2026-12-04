@@ -84,3 +84,10 @@ Revisão posterior: a quantidade passa a ser definida no cadastro de cada assist
 ## Relatórios e histórico
 
 Tasks #16 e #36 implementadas na branch feat/operational-reports: consultas mensais/12 meses, contagens por modalidade, histórico detalhado, atividades/vagas e assistidos/responsáveis com contatos publicados. Acesso exclusivo da coordenação, revalidado no servidor e auditado. Critérios e limites em [RELATORIOS.md](docs/RELATORIOS.md). Homologação pendente.
+
+## Ponytail — minimização de persistência
+
+- PT-01: leitura específica para PDFs de escala e visita; preservar histórico para validar a publicação vigente.
+- PT-02: auditoria de download por INSERT atômico, sem leitura global ou bloqueio de geração de escalas.
+- Preservar autorização, criptografia e transações de alterações de domínio.
+- Validar formatação, tipos, testes e build antes do merge. Demais consumidores de `readData` permanecem para revisão incremental.
