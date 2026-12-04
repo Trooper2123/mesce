@@ -78,8 +78,14 @@ test("leitura de PDF não decifra cadastros alheios nem outras escalas", async (
       [randomUUID(), randomUUID(), randomUUID()],
     );
     const data = await readPdfData(scheduleId, ministerId, false, client);
-    assert.deepEqual(data.schedules.map((s) => s.id), [scheduleId]);
-    assert.deepEqual(data.ministers.map((m) => m.id), [ministerId]);
+    assert.deepEqual(
+      data.schedules.map((s) => s.id),
+      [scheduleId],
+    );
+    assert.deepEqual(
+      data.ministers.map((m) => m.id),
+      [ministerId],
+    );
     assert.equal(data.assisted.length, 0);
     const missing = await readPdfData("invalid", undefined, false, client);
     assert.equal(missing.schedules.length, 0);
