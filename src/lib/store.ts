@@ -51,10 +51,16 @@ export async function readPdfData(
   client: Pick<PoolClient, "query"> = pool(),
 ): Promise<Data> {
   const data = emptyData();
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      scheduleId,
+    )
+  )
+    return data;
   const schedules = await client.query(
     includeHistory
       ? "SELECT payload FROM mesce_records WHERE kind='schedule' ORDER BY created_at,id"
-      : "SELECT payload FROM mesce_records WHERE kind='schedule' AND id::text=$1",
+      : "SELECT payload FROM mesce_records WHERE kind='schedule' AND id=$1",
     includeHistory ? [] : [scheduleId],
   );
   data.schedules = schedules.rows.map(
