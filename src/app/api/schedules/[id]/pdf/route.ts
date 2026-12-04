@@ -1,6 +1,6 @@
 import { canDownload } from "@/lib/access";
 import { actor } from "@/lib/auth";
-import { readData, transaction, audit } from "@/lib/store";
+import { readPdfData, pool, audit } from "@/lib/store";
 import { schedulePdf } from "@/lib/pdf";
 export const runtime = "nodejs";
 export async function GET(
@@ -9,7 +9,10 @@ export async function GET(
 ) {
   const user = await actor();
   const { id } = await params;
-  const data = await readData();
+  const data = await readPdfData(
+    id,
+    user.coordinator ? undefined : user.ministerId,
+  );
   const schedule = data.schedules.find((s) => s.id === id);
   if (!schedule || !["APPROVED", "PUBLISHED"].includes(schedule.status))
     return Response.json(
@@ -22,9 +25,7 @@ export async function GET(
       { status: 403 },
     );
   const pdf = await schedulePdf(schedule);
-  await transaction(async (client) =>
-    audit(client, user.id, "schedule:pdf-download", schedule.id),
-  );
+  await audit(pool(), user.id, "schedule:pdf-download", schedule.id);
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
