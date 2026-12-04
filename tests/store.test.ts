@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import type { PoolClient } from "pg";
-import { write, readData, audit } from "@/lib/store";
+import { write, readData, readPdfData, audit } from "@/lib/store";
 process.env.MESCE_DATA_KEY_HEX = "b".repeat(64);
 test("migração PostgreSQL, persistência cifrada, atualização e rollback atômico", async () => {
   const db = new PGlite();
@@ -58,6 +58,31 @@ test("migração PostgreSQL, persistência cifrada, atualização e rollback at�
         "x",
       ]),
     );
+  } finally {
+    await db.close();
+  }
+});
+test("leitura de PDF não decifra cadastros alheios nem outras escalas", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(await readFile("migrations/001_initial.sql", "utf8"));
+    const client = {
+      query: (sql: string, params?: unknown[]) => db.query(sql, params),
+    } as unknown as PoolClient;
+    const scheduleId = randomUUID();
+    const ministerId = randomUUID();
+    await write(client, "schedule", { id: scheduleId });
+    await write(client, "minister", { id: ministerId, active: true });
+    await db.query(
+      "INSERT INTO mesce_records(id,kind,payload) VALUES ($1,'assisted','invalid'),($2,'minister','invalid'),($3,'schedule','invalid')",
+      [randomUUID(), randomUUID(), randomUUID()],
+    );
+    const data = await readPdfData(scheduleId, ministerId, false, client);
+    assert.deepEqual(data.schedules.map((s) => s.id), [scheduleId]);
+    assert.deepEqual(data.ministers.map((m) => m.id), [ministerId]);
+    assert.equal(data.assisted.length, 0);
+    const missing = await readPdfData("invalid", undefined, false, client);
+    assert.equal(missing.schedules.length, 0);
   } finally {
     await db.close();
   }
