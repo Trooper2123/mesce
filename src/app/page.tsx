@@ -6,7 +6,10 @@ import {
   ClipboardList,
   ArrowUpRight,
 } from "lucide-react";
-import { actor } from "@/lib/auth";
+import { actor, assertCurrentActor } from "@/lib/auth";
+import { transaction } from "@/lib/store";
+import { readMeetings } from "@/lib/meeting-store";
+import { upcomingMeetings } from "@/lib/meetings";
 import { readData } from "@/lib/store";
 import {
   currentMonth,
@@ -23,6 +26,8 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const user = await actor();
   const data = await readData();
+  const meetings = await transaction(async client => upcomingMeetings(await readMeetings(client), await assertCurrentActor(client,user)).slice(0,3));
+  const meetingCard = <section className="panel"><h2>Próximas reuniões</h2>{meetings.length ? meetings.map(m=><p key={m.id}><strong>{m.title}</strong> · {m.date.split("-").reverse().join("/")} às {m.time} · {m.location}</p>) : <p>Nenhuma reunião futura.</p>}<Link href="/reunioes" className="button secondary">Consultar reuniões e atas</Link></section>;
   if (!user.coordinator) {
     const minister = linkedMinister(user, data);
     const thisMonth = currentMonth();
@@ -100,6 +105,7 @@ export default async function Home() {
             Informar impedimentos
           </Link>
         </section>
+        {meetingCard}
         <div className="grid minister-home-grid">
           <section className="panel" aria-labelledby="minister-agenda">
             <div className="panel-head">
@@ -267,6 +273,7 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+      {meetingCard}
       <div className="cards">
         {stats.map(([label, total, note, Icon]) => (
           <article className="card" key={label}>
