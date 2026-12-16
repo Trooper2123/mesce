@@ -237,6 +237,7 @@ export default async function MeetingsPage() {
                 {published && (
                   <section>
                     <h4>Ata publicada — versão {published.version}</h4>
+                    <a href={`/api/reunioes/${m.id}/ata/pdf?version=${published.version}`}>Baixar ata em PDF</a>
                     <p>{published.discussions}</p>
                     <p>{published.decisions}</p>
                     <p>{published.actions}</p>
