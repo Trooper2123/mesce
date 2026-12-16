@@ -7,6 +7,8 @@ export function ActivitySummary({
   report: ReturnType<typeof activityReport>;
   history: ReturnType<typeof activityHistory>;
 }) {
+  const previous = history.at(-2);
+  const comparison = report.published && previous?.published;
   return (
     <section className="panel">
       <h2>Atividades do mês</h2>
@@ -26,6 +28,16 @@ export function ActivitySummary({
           </section>
         ))}
       </div>
+      <h3>Variação em relação ao mês anterior</h3>
+      {comparison && previous ? (
+        <ul>
+          {(["masses", "visits", "other", "total"] as const).map((key, index) => {
+            const difference = report[key] - previous[key];
+            const percentage = previous[key] === 0 ? "não aplicável (base zero)" : ((difference / previous[key]) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1, signDisplay: "exceptZero" }) + "%";
+            return <li key={key}>{["Missas", "Visitas", "Outros eventos", "Total"][index]}: {difference > 0 ? "+" : ""}{difference} ({percentage})</li>;
+          })}
+        </ul>
+      ) : <p>Comparação indisponível: falta escala publicada em um dos meses.</p>}
       <h3>Comparação mensal</h3>
       <div
         className="table-scroll"
