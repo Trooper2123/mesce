@@ -1,3 +1,5 @@
+import { readMeetings } from "@/lib/meeting-store";
+import { meetingAttendance } from "@/lib/meetings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { actor, assertCurrentActor } from "@/lib/auth";
@@ -38,6 +40,7 @@ export async function IndividualActivity({
     });
     return {
       name: member.name,
+      meetings: meetingAttendance(await readMeetings(client), month, id),
       report: activityReport(data, month, id),
       history: activityHistory(data, month, months, id),
     };
@@ -75,6 +78,11 @@ export async function IndividualActivity({
         Baixar relatório em PDF
       </a>
       <ActivitySummary report={result.report} history={result.history} />
+      <section className="card">
+        <h2>Participação em reuniões</h2>
+        <strong className="stat">{result.meetings}</strong>
+        <p>Presença efetiva registrada pela coordenação no mês.</p>
+      </section>
     </>
   );
 }

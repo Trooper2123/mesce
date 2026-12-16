@@ -38,6 +38,25 @@ security:
   - Auth0Session: []
   - PreviewSession: []
 paths:
+  /api/reunioes/{id}/ata/pdf:
+    get:
+      summary: Exportar ata publicada
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: version
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: PDF da ata autorizada
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404":
+          description: Ata indisponível ou sem autorização
   /api/reports/activity/pdf:
     get:
       tags: [Coordenação, Escalas]

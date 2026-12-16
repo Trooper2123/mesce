@@ -11,6 +11,8 @@ import nodemailer from "nodemailer";
 import { sendNotification, setVapidDetails } from "web-push";
 import type { PushSubscription } from "web-push";
 import { pool } from "./store";
+import { readMeetings } from "./meeting-store";
+import type { Meeting } from "./meetings";
 
 type InviteSnapshot = {
   recipient: string;
@@ -472,6 +474,47 @@ function saoPauloDate(now: Date) {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, day: parts.day };
 }
 
+export async function enqueueMeetingPush(
+  client: PoolClient,
+  meeting: Meeting,
+  recipients: string[],
+  event: string,
+  title: string,
+) {
+  if (
+    !enabled("MESCE_DELIVERY_OUTBOX_ENABLED") ||
+    !enabled("MESCE_PUSH_ENABLED") ||
+    !recipients.length
+  )
+    return;
+  const subscriptions = await client.query(
+    `SELECT s.id,s.minister_id FROM mesce_push_subscriptions s
+      JOIN mesce_access a ON a.minister_id=s.minister_id AND a.auth0_sub=s.auth0_sub
+      WHERE s.revoked_at IS NULL AND a.status='ACTIVE' AND s.minister_id=ANY($1::uuid[])`,
+    [recipients],
+  );
+  for (const subscription of subscriptions.rows) {
+    const subscriptionId = String(subscription.id);
+    const ministerId = String(subscription.minister_id);
+    await enqueue(client, {
+      channel: "PUSH",
+      ministerId,
+      sequence: 0,
+      deliveryKey: hash("push-device:" + subscriptionId),
+      dedupeKey: hash(
+        "meeting:" + meeting.id + ":" + subscriptionId + ":" + event,
+      ),
+      payload: {
+        subscriptionId,
+        ministerId,
+        title,
+        body: "Abra o MESCE para consultar os detalhes.",
+        url: "/reunioes",
+      },
+    });
+  }
+}
+
 export async function enqueueScheduledPushNotifications(
   client: PoolClient,
   data: Data,
@@ -483,6 +526,23 @@ export async function enqueueScheduledPushNotifications(
   )
     return;
   const { date, day } = saoPauloDate(now);
+  for (const meeting of await readMeetings(client)) {
+    if (
+      !meeting.cancelled &&
+      meeting.date === date &&
+      Date.parse(meeting.date + "T" + meeting.time + ":00-03:00") >
+        now.getTime()
+    )
+      await enqueueMeetingPush(
+        client,
+        meeting,
+        meeting.invited.filter((id) =>
+          data.ministers.some((m) => m.id === id && m.active && !m.former),
+        ),
+        "reminder:" + date,
+        "Você tem uma reunião hoje",
+      );
+  }
   const activeMinisters = new Set(
     data.ministers
       .filter((minister) => minister.active && !minister.former)

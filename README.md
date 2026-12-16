@@ -127,3 +127,7 @@ Campos personalizados, notificações push, relatórios avançados, contratos m�
 ## Plano de testes
 
 O [plano vigente do produto](docs/PLANO-TESTES.md) reúne cenários por perfil, prioridades, pré-condições, resultados esperados e modelo de evidência. Funcionalidades de agenda externa e push planejadas ficam separadas das entregas implementadas.
+
+## Reuniões e atas
+
+Acesse `/reunioes` para consultar reuniões, confirmar presença e acessar atas publicadas. A coordenação agenda, altera, cancela, registra presença e publica versões. A exportação PDF respeita a visibilidade da ata. Avisos usam push, sem e-mail de reunião. A agenda pessoal inclui reuniões convidadas. A migração `099_meetings.sql` deve estar aplicada antes da habilitação.
