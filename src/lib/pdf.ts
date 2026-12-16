@@ -612,6 +612,27 @@ export async function activityPdf(
   line("Outros eventos: " + report.other);
   line("Total de atividades: " + report.total);
   line("Designações: " + report.assignments);
+  line("Variação em relação ao mês anterior", true);
+  const previous = history.at(-2);
+  if (report.published && previous?.published) {
+    for (const [label, key] of [
+      ["Missas", "masses"],
+      ["Visitas", "visits"],
+      ["Outros eventos", "other"],
+      ["Total", "total"],
+    ] as const) {
+      const difference = report[key] - previous[key];
+      const percentage = previous[key] === 0
+        ? "não aplicável (base zero)"
+        : ((difference / previous[key]) * 100).toLocaleString("pt-BR", {
+            maximumFractionDigits: 1,
+            signDisplay: "exceptZero",
+          }) + "%";
+      line(label + ": " + (difference > 0 ? "+" : "") + difference + " (" + percentage + ")");
+    }
+  } else {
+    line("Comparação indisponível: falta escala publicada em um dos meses.");
+  }
   line("Comparação mensal", true);
   for (const row of history) {
     line(
