@@ -69,6 +69,7 @@ export async function IndividualActivity({
         />
         <button>Consultar</button>
       </form>
+      <a href={`/api/reports/activity/pdf?scope=${ministerId ? "individual" : "self"}&month=${month}&months=${months}${ministerId ? "&minister=" + encodeURIComponent(ministerId) : ""}`}>Baixar relatório em PDF</a>
       <ActivitySummary report={result.report} history={result.history} />
     </>
   );
