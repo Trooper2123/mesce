@@ -56,3 +56,10 @@ test("restringe acesso e preserva versões publicadas", () => {
   assert.equal(visibleMinutes(next, invited), undefined);
   assert.throws(() => publishMinutes({ ...meeting, cancelled: true }));
 });
+
+test("preserva nomes históricos dos participantes", () => {
+  const names = ["Nome original"];
+  const published = publishMinutes(meeting, new Date("2026-01-02"), names);
+  names[0] = "Nome alterado";
+  assert.deepEqual(published.versions[0].participantNames, ["Nome original"]);
+});
