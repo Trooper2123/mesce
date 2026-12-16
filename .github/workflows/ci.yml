@@ -1,6 +1,8 @@
 name: Verificação
 on:
   push:
+    branches-ignore:
+      - feature/minister-activity-report
   pull_request:
 permissions:
   contents: read

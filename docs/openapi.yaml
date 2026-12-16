@@ -38,6 +38,43 @@ security:
   - Auth0Session: []
   - PreviewSession: []
 paths:
+  /api/reports/activity/pdf:
+    get:
+      tags: [Coordenação, Escalas]
+      operationId: exportarRelatorioAtividades
+      summary: Exporta relatório de atividades em PDF
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema: { type: string, enum: [self, individual, consolidated] }
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, pattern: "^[1-9][0-9]{3}-(0[1-9]|1[0-2])$" }
+        - name: months
+          in: query
+          schema: { type: integer, enum: [3, 6, 12], default: 6 }
+        - name: minister
+          in: query
+          description: Obrigatório para individual, reservado à coordenação.
+          schema: { type: string, maxLength: 128 }
+      responses:
+        "200":
+          description: PDF restrito, sem cache.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "307":
+          description: Redirecionamento de autenticação.
+        "400":
+          description: Parâmetros inválidos.
+        "403":
+          description: Acesso não autorizado.
+        "404":
+          description: Relatório indisponível.
+        "429":
+          description: Limite de exportações atingido.
   /auth/login:
     get:
       tags: [Autenticação]

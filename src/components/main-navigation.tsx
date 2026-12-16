@@ -67,6 +67,11 @@ const coordinatorGroups = [
     ],
   },
   { href: "/relatorios", label: "Relatórios e histórico", icon: ClipboardList },
+  {
+    href: "/minhas-atividades",
+    label: "Minhas atividades",
+    icon: ClipboardList,
+  },
   { href: "/notificacoes", label: "Lembretes e avisos", icon: Bell },
   { href: "/configuracao", label: "Configurações", icon: Church },
 ] as const;
@@ -78,6 +83,11 @@ const ministerGroups = [
   absenceGroup,
   { href: "/respostas", label: "Respostas mensais", icon: ClipboardList },
   { href: "/minhas-escalas", label: "Minhas escalas", icon: UserRound },
+  {
+    href: "/minhas-atividades",
+    label: "Minhas atividades",
+    icon: ClipboardList,
+  },
 ] as const;
 
 const current = (pathname: string, href: string) =>

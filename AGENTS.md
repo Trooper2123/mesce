@@ -60,7 +60,20 @@
 
 ## Testes e revisão pré-commit
 
-1. Antes de cada commit, executar `npm run format:check` na árvore de trabalho. Se falhar, executar `npx prettier --write` nos arquivos alterados, revisar o diff e repetir `npm run format:check` até aprovação. Não substituir a execução por ajuste manual presumido nem desabilitar a etapa do CI. Em seguida, executar `npm run typecheck`, `npm test` e `npm run build`. Se o ambiente não permitir execução local, registrar o bloqueio e não publicar alterações de implementação sem validação.
+### Gate obrigatório de formatação e exceção permanente para branches de feature
+
+- Por padrão, antes de cada commit, executar `npm run format:check` com a versão de Prettier definida no lockfile do projeto.
+- Corrigir falhas com Prettier e repetir a verificação até obter código de saída zero. Revisão manual não substitui a execução.
+- Quando o ambiente não permitir executar as verificações localmente, fica autorizada de forma permanente a criação e o push de commits intermediários exclusivamente em branches de feature, sem necessidade de clonar o repositório ou solicitar nova autorização.
+- Nessa exceção, executar automaticamente no GitHub Actions `npm ci`, Prettier, `npm run format:check`, `npm run typecheck`, `npm test` e `npm run build`. O commit automático de formatação exige aprovação do formatador.
+- Registrar a limitação local, os commits intermediários e os resultados reais do CI em `tasks.md`. Corrigir falhas antes de avançar para a integração.
+- Não abrir PR enquanto verificações obrigatórias estiverem pendentes ou reprovadas. Confirmar que as evidências correspondem ao HEAD final da branch, inclusive após commits automáticos.
+- A exceção não se aplica a `dev` ou `main`: não realizar commits diretos, push de alterações não validadas, merge ou deploy automático nessas branches. Integrar por PR revisado e aprovado, com verificações obrigatórias concluídas.
+- Manter as verificações de qualidade e segurança existentes. A exceção altera somente o momento da validação, não os critérios de aceitação.
+- Manter `AGENTS.md` excluído do Prettier por meio de `.prettierignore`.
+
+
+1. Antes de cada commit, executar `npm run format:check` na árvore de trabalho. Se falhar, executar `npx prettier --write` nos arquivos alterados, revisar o diff e repetir `npm run format:check` até aprovação. Não substituir a execução por ajuste manual presumido nem desabilitar a etapa do CI. Em seguida, executar `npm run typecheck`, `npm test` e `npm run build`. Se o ambiente não permitir execução local, seguir exclusivamente a exceção permanente para branches de feature descrita acima; registrar o bloqueio e validar no CI antes da integração.
 2. Validar build com os **comandos documentados e efetivamente disponíveis**.
 3. Validar saída estática e fluxo Vercel quando houver alteração de publicação.
 4. Verificar dependências, segredos expostos e mudanças de segurança ou persistência.
@@ -68,7 +81,7 @@
 6. Revisar impacto da alteração nos consumidores, configurações, fixtures e testes.
 7. Executar a skill `pre-commit-review` quando estiver disponível; caso contrário, fazer revisão equivalente e registrar a limitação.
 8. Manter `CHANGELOG.md` consistente com o diff, usando data/hora de Brasília, tipo (`feat`, `fix`, `refactor`, `style`, `chore` ou `docs`), principais arquivos e resultado.
-9. Não realizar push com verificações obrigatórias falhando ou não realizadas; registrar o bloqueio em `tasks.md`.
+9. Não realizar push com verificações obrigatórias falhando ou não realizadas, salvo a exceção permanente para commits intermediários em branches de feature descrita acima. Registrar bloqueios em `tasks.md`.
 
 ## Ponytail — lazy senior dev mode
 

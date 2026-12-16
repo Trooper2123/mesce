@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { activityHistory, activityReport } from "@/lib/activity-report";
+import { ActivitySummary } from "@/components/activity-summary";
 import { eventTimeLabel } from "@/lib/domain";
 import { isAltevitaGroupVisit } from "@/lib/visit-group";
 import { coordinator, assertCurrentActor } from "@/lib/auth";
@@ -9,7 +11,14 @@ export const dynamic = "force-dynamic";
 export default async function Reports({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; months?: string; minister?: string }>;
+  searchParams: Promise<{
+    month?: string;
+    months?: string;
+    minister?: string;
+    history?: string;
+    search?: string;
+    status?: string;
+  }>;
 }) {
   const user = await coordinator();
   const query = await searchParams;
@@ -21,17 +30,33 @@ export default async function Reports({
         month: "2-digit",
       }).format(new Date());
   const months = query.months === "12" ? 12 : 1;
-  const report = await transaction(async (client, data) => {
-    await assertCurrentActor(client, user, true);
-    const result = operationalReport(data, month, months);
-    await audit(client, user.id, "reports:read", undefined, {
-      start: result.period.start,
-      end: month,
-      months,
-      schedules: result.schedules.map((s) => s.id),
-    });
-    return result;
-  });
+  const historyMonths =
+    query.history === "3" ? 3 : query.history === "12" ? 12 : 6;
+  const { report, summary, history } = await transaction(
+    async (client, data) => {
+      await assertCurrentActor(client, user, true);
+      const result = operationalReport(data, month, months);
+      await audit(client, user.id, "reports:read", undefined, {
+        start: result.period.start,
+        end: month,
+        months,
+        schedules: result.schedules.map((s) => s.id),
+      });
+      return {
+        report: result,
+        summary: activityReport(data, month),
+        history: activityHistory(data, month, historyMonths),
+      };
+    },
+  );
+  const participation = report.participation.filter(
+    (m) =>
+      (!query.search ||
+        m.name
+          .toLocaleLowerCase("pt-BR")
+          .includes(query.search.trim().toLocaleLowerCase("pt-BR"))) &&
+      (!query.status || m.status === query.status),
+  );
   const entries = report.entries.filter(
     (e) => !query.minister || e.ministerId === query.minister,
   );
@@ -69,6 +94,28 @@ export default async function Reports({
             ...report.participation.map((m) => [m.id, m.name] as const),
           ]}
         />
+        <Field
+          name="history"
+          label="Comparação mensal"
+          value={String(historyMonths)}
+          options={[
+            ["3", "3 meses"],
+            ["6", "6 meses"],
+            ["12", "12 meses"],
+          ]}
+        />
+        <Field name="search" label="Buscar ministro" value={query.search} />
+        <Field
+          name="status"
+          label="Situação do ministro"
+          value={query.status}
+          options={[
+            ["", "Todas"],
+            ...Array.from(
+              new Set(report.participation.map((m) => m.status)),
+            ).map((status) => [status, status] as const),
+          ]}
+        />
         <button>Consultar</button>
       </form>
       <p>
@@ -76,6 +123,12 @@ export default async function Reports({
         competência(s) publicada(s). Rascunhos e versões substituídas ou
         canceladas não entram nas contagens.
       </p>
+      <a
+        href={`/api/reports/activity/pdf?scope=consolidated&month=${month}&months=${historyMonths}`}
+      >
+        Baixar consolidado em PDF
+      </a>
+      <ActivitySummary report={summary} history={history} />
       <p className="muted">
         Mínimo, máximo e média consideram todos os ministros cadastrados,
         inclusive sem designações, e registros presentes somente no histórico.
@@ -127,9 +180,15 @@ export default async function Reports({
               </tr>
             </thead>
             <tbody>
-              {report.participation.map((m) => (
+              {participation.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.name}</td>
+                  <td>
+                    <Link
+                      href={`/relatorios/ministros/${encodeURIComponent(m.id)}?month=${month}&months=${historyMonths}`}
+                    >
+                      {m.name}
+                    </Link>
+                  </td>
                   <td>{m.status}</td>
                   <td>{m.celebrations}</td>
                   <td>{m.visits}</td>
@@ -139,7 +198,7 @@ export default async function Reports({
             </tbody>
           </table>
         </div>
-        {!report.participation.length && (
+        {!participation.length && (
           <p>Nenhum ministro no período ou cadastro.</p>
         )}
       </section>

@@ -1,3 +1,4 @@
+import type { activityReport, activityHistory } from "./activity-report";
 import { isAltevitaGroupVisit, visitAssistedIds } from "@/lib/visit-group";
 import {
   PDFDocument,
@@ -550,4 +551,136 @@ export async function schedulePdf(schedule: Schedule) {
 /** Coordinator gets the full reference layout; minister gets only assigned visits. */
 export async function visitGuidePdf(schedule: Schedule, ministerId?: string) {
   return render(schedule, true, ministerId);
+}
+
+export async function activityPdf(
+  report: ReturnType<typeof activityReport>,
+  history: ReturnType<typeof activityHistory>,
+  ministerName?: string,
+) {
+  const doc = await PDFDocument.create();
+  doc.setTitle("MESCE - Relatório de atividades - " + report.month);
+  doc.setAuthor("MESCE");
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const logo = await doc.embedPng(Buffer.from(parishLogo, "base64"));
+  const title = "Relatório de atividades dos ministros (MESCE)";
+  const page = () => {
+    const p = doc.addPage(A4);
+    p.drawImage(logo, { x: MARGIN, y: 792, width: 49, height: 32 });
+    p.drawText(title, {
+      x: (A4[0] - bold.widthOfTextAtSize(title, 11)) / 2,
+      y: 809,
+      font: bold,
+      size: 11,
+    });
+    p.drawText(report.month, {
+      x: (A4[0] - bold.widthOfTextAtSize(report.month, 11)) / 2,
+      y: 792,
+      font: bold,
+      size: 11,
+    });
+    return p;
+  };
+  let current = page();
+  let y = TOP;
+  const line = (value: string, heading = false) => {
+    for (const part of wrap(
+      value,
+      A4[0] - MARGIN * 2,
+      heading ? bold : font,
+      11,
+    )) {
+      if (y < BOTTOM + 15) {
+        current = page();
+        y = TOP;
+      }
+      current.drawText(part, {
+        x: MARGIN,
+        y,
+        font: heading ? bold : font,
+        size: 11,
+      });
+      y -= 17;
+    }
+  };
+  line(ministerName ?? "Consolidado da coordenação", true);
+  line("Designações publicadas; não confirmam presença ou atendimento.");
+  if (!report.published) line("Sem escala publicada.");
+  line("Missas: " + report.masses);
+  line("Visitas: " + report.visits);
+  line("Outros eventos: " + report.other);
+  line("Total de atividades: " + report.total);
+  line("Designações: " + report.assignments);
+  line("Variação em relação ao mês anterior", true);
+  const previous = history.at(-2);
+  if (report.published && previous?.published) {
+    for (const [label, key] of [
+      ["Missas", "masses"],
+      ["Visitas", "visits"],
+      ["Outros eventos", "other"],
+      ["Total", "total"],
+    ] as const) {
+      const difference = report[key] - previous[key];
+      const percentage =
+        previous[key] === 0
+          ? "não aplicável (base zero)"
+          : ((difference / previous[key]) * 100).toLocaleString("pt-BR", {
+              maximumFractionDigits: 1,
+              signDisplay: "exceptZero",
+            }) + "%";
+      line(
+        label +
+          ": " +
+          (difference > 0 ? "+" : "") +
+          difference +
+          " (" +
+          percentage +
+          ")",
+      );
+    }
+  } else {
+    line("Comparação indisponível: falta escala publicada em um dos meses.");
+  }
+  line("Comparação mensal", true);
+  for (const row of history) {
+    line(
+      row.published
+        ? row.month +
+            " | Missas: " +
+            row.masses +
+            " | Visitas: " +
+            row.visits +
+            " | Eventos: " +
+            row.other +
+            " | Total: " +
+            row.total
+        : row.month + " | Sem escala publicada",
+    );
+  }
+  line("Visitas por assistido (identificação omitida)", true);
+  report.people.forEach((person, index) =>
+    line("Assistido " + (index + 1) + ": " + person.count),
+  );
+  line("Visitas coletivas ao Altevita: " + report.collectiveVisits);
+  line("Visitas sem identificação histórica: " + report.unidentifiedVisits);
+  const pages = doc.getPages();
+  pages.forEach((p, index) => {
+    p.drawText(
+      "Uso restrito | " +
+        report.month +
+        " | Emissão: " +
+        new Date().toLocaleDateString("pt-BR", {
+          timeZone: "America/Sao_Paulo",
+        }),
+      { x: MARGIN, y: 25, font, size: 8 },
+    );
+    p.drawText(index + 1 + "/" + pages.length, {
+      x: A4[0] - MARGIN - 30,
+      y: 25,
+      font,
+      size: 8,
+    });
+  });
+  return doc.save();
 }
