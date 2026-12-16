@@ -58,7 +58,7 @@ export async function changeMeeting(form: FormData) {
   const user = await actor();
   const id = field(form, "id");
   const operation = field(form, "operation");
-  await transaction(async (client) => {
+  await transaction(async (client, data) => {
     const current = await assertCurrentActor(
       client,
       user,
@@ -82,6 +82,20 @@ export async function changeMeeting(form: FormData) {
         ...meeting,
         responses: { ...meeting.responses, [current.ministerId]: response },
       };
+    } else if (operation === "edit") {
+      if (meeting.versions.length || Date.parse(meeting.date + "T" + meeting.time + ":00-03:00") <= Date.now())
+        throw new Error("Somente reuniões futuras sem ata publicada podem ser alteradas.");
+      const input = meetingInput.parse({
+        title: field(form, "title"), date: field(form, "date"), time: field(form, "time"),
+        endTime: field(form, "endTime"), location: field(form, "location"),
+        description: field(form, "description"), agenda: field(form, "agenda"),
+        invited: [...new Set(form.getAll("invited").map(String))],
+      });
+      if (Date.parse(input.date + "T" + input.time + ":00-03:00") <= Date.now() ||
+          input.invited.some(id => !data.ministers.some(m => m.id === id && m.active && !m.former && m.registrationStatus !== "DRAFT")))
+        throw new Error("Informe data futura e ministros ativos.");
+      const changed = input.date !== meeting.date || input.time !== meeting.time || input.endTime !== meeting.endTime || input.location !== meeting.location;
+      next = { ...meeting, ...input, responses: changed ? {} : Object.fromEntries(Object.entries(meeting.responses).filter(([id]) => input.invited.includes(id))) };
     } else if (operation === "cancel") {
       if (meeting.versions.length)
         throw new Error("Reunião com ata publicada.");
