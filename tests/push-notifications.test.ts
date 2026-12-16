@@ -137,6 +137,7 @@ test("push diário lembra prazo pendente e atividades do ministro sem duplicar",
       "002_access.sql",
       "005_delivery_outbox.sql",
       "006_scheduled_push.sql",
+      "099_meetings.sql",
     ])
       await db.exec(await readFile(`migrations/${file}`, "utf8"));
     const client = {
