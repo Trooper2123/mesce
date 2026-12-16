@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { activityHistory, activityReport } from "@/lib/activity-report";
+import { ActivitySummary } from "@/components/activity-summary";
 import { eventTimeLabel } from "@/lib/domain";
 import { isAltevitaGroupVisit } from "@/lib/visit-group";
 import { coordinator, assertCurrentActor } from "@/lib/auth";
@@ -21,7 +23,7 @@ export default async function Reports({
         month: "2-digit",
       }).format(new Date());
   const months = query.months === "12" ? 12 : 1;
-  const report = await transaction(async (client, data) => {
+  const { report, summary, history } = await transaction(async (client, data) => {
     await assertCurrentActor(client, user, true);
     const result = operationalReport(data, month, months);
     await audit(client, user.id, "reports:read", undefined, {
@@ -30,7 +32,11 @@ export default async function Reports({
       months,
       schedules: result.schedules.map((s) => s.id),
     });
-    return result;
+    return {
+      report: result,
+      summary: activityReport(data, month),
+      history: activityHistory(data, month, 6),
+    };
   });
   const entries = report.entries.filter(
     (e) => !query.minister || e.ministerId === query.minister,
@@ -76,6 +82,7 @@ export default async function Reports({
         competência(s) publicada(s). Rascunhos e versões substituídas ou
         canceladas não entram nas contagens.
       </p>
+      <ActivitySummary report={summary} history={history} />
       <p className="muted">
         Mínimo, máximo e média consideram todos os ministros cadastrados,
         inclusive sem designações, e registros presentes somente no histórico.
@@ -129,7 +136,13 @@ export default async function Reports({
             <tbody>
               {report.participation.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.name}</td>
+                  <td>
+                    <Link
+                      href={`/relatorios/ministros/${encodeURIComponent(m.id)}?month=${month}`}
+                    >
+                      {m.name}
+                    </Link>
+                  </td>
                   <td>{m.status}</td>
                   <td>{m.celebrations}</td>
                   <td>{m.visits}</td>
