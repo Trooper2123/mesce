@@ -1,3 +1,4 @@
+import { activityReport, activityHistory } from "@/lib/activity-report";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -138,4 +139,26 @@ test("janela exclui meses fora do período e eventos cancelados; ignora referên
   assert.equal(r.schedules.length, 1);
   assert.equal(r.entries.length, 1);
   assert.equal(r.events.length, 1);
+});
+
+test("consolidado distingue atividades e designações; individual isola ministro", () => {
+  const d = emptyData();
+  d.ministers = [m1, m2];
+  const mass = event();
+  const s = schedule([mass, event("VISIT"), event("SPECIAL")]);
+  s.assignments.push({ eventId: mass.id, ministerId: m2.id });
+  d.schedules = [s];
+  const r = activityReport(d, "2030-01");
+  assert.equal(r.total, 3);
+  assert.equal(r.assignments, 4);
+  assert.equal(r.masses, 1);
+  assert.equal(r.visits, 1);
+  assert.equal(r.other, 1);
+  assert.equal(activityReport(d, "2030-01", m2.id).total, 1);
+  assert.equal(activityReport(d, "2030-01", m2.id).visits, 0);
+  const history = activityHistory(d, "2030-01", 3);
+  assert.equal(history[0].month, "2029-11");
+  assert.equal(history[0].published, false);
+  assert.equal(history[2].published, true);
+  assert.equal(history[2].total, 3);
 });
