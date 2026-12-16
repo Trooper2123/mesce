@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Meeting } from "./meetings";
 import { latestPublished, type Event, type Schedule } from "./domain";
 import type { Data } from "./domain";
 
@@ -203,6 +204,7 @@ export function personalCalendarIcs(
   applicationUrl: string,
   now = new Date(),
   liveEvents?: Map<string, LiveEventState>,
+  meetings: { meeting: Meeting; updatedAt: string }[] = [],
 ) {
   const entries = currentAssignments(
     schedules,
@@ -251,6 +253,23 @@ export function personalCalendarIcs(
       `DESCRIPTION:${escapeCalendarText(`Consulte os detalhes na aplicação MESCE: ${appLink}`)}`,
       "END:VEVENT",
     );
+  }
+  for (const {meeting,updatedAt} of meetings) {
+    if (!meeting.invited.includes(ministerId)) continue;
+    const start = localDateTimeToUtc(meeting.date,meeting.time);
+    if (start.getTime() < now.getTime()-30*86400000) continue;
+    const end = localDateTimeToUtc(meeting.date,meeting.endTime);
+    const modified = new Date(updatedAt);
+    lines.push("BEGIN:VEVENT",
+      "UID:"+calendarUid("meeting:"+meeting.id,ministerId),
+      "DTSTAMP:"+dateTime(modified),
+      "LAST-MODIFIED:"+dateTime(modified),
+      "SEQUENCE:"+Math.max(0,Math.floor(modified.getTime()/1000)),
+      "DTSTART:"+dateTime(start),"DTEND:"+dateTime(end),
+      "SUMMARY:Reunião MESCE",
+      ...(meeting.cancelled?["STATUS:CANCELLED"]:[]),
+      "DESCRIPTION:"+escapeCalendarText("Consulte os detalhes no MESCE: "+new URL("/reunioes",applicationUrl).toString()),
+      "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return lines.map(foldLine).join("\r\n") + "\r\n";
