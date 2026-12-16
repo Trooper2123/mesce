@@ -1,5 +1,14 @@
 # Histórico de alterações
 
+## 2026-12-15 22:32 (Brasília) — feat
+
+- `src/lib/activity-report.ts`, `src/app/relatorios/` e `src/app/minhas-atividades/`: relatórios consolidados e individuais, filtros, histórico e variação mensal.
+- `src/lib/pdf.ts` e `src/app/api/reports/activity/pdf/route.ts`: exportação institucional A4, autorização por sessão e papel, auditoria e resposta sem cache; nomes e contatos dos assistidos omitidos.
+- `tests/reports.test.ts`: cobertura de agregação, isolamento de designações, visitas históricas e estrutura PDF.
+- `README.md`, `docs/RELATORIOS.md` e `docs/openapi.yaml`: documentação da funcionalidade e contrato HTTP.
+- Revisão estática de segurança: autorização revalidada na transação; escopo pessoal deriva da sessão; parâmetros limitados; ausência de interpolação SQL na rota. Riscos residuais: testes HTTP de autorização, limitação de frequência de exportação, revisão de cache PWA e dependências pendentes.
+- Validação: build anterior informado como aprovado pelo responsável; CI dos commits atuais pendente. `cs scan` e skill `$security-audit` indisponíveis no ambiente; revisão manual parcial não equivale a auditoria automatizada. Homologação visual e integração pendentes.
+
 ## 2026-11-30 19:33 (Brasília) — fix
 
 - `src/app/minhas-escalas/avisos/page.tsx` e `src/app/delivery-actions.ts`: opção explícita de cancelar compromissos futuros já enviados ao desativar e-mail; por padrão, convites existentes permanecem no calendário.
