@@ -51,7 +51,13 @@ export async function createMeeting(form: FormData) {
       versions: [],
     };
     await saveMeeting(client, meeting);
-    await enqueueMeetingPush(client, meeting, meeting.invited, "create", "Nova reunião agendada");
+    await enqueueMeetingPush(
+      client,
+      meeting,
+      meeting.invited,
+      "create",
+      "Nova reunião agendada",
+    );
     await audit(client, current.id, "meeting:create", meeting.id);
   });
   revalidatePath("/reunioes");
@@ -162,14 +168,50 @@ export async function changeMeeting(form: FormData) {
       throw new Error("Operação inválida.");
     }
     await saveMeeting(client, next);
-    const active = (ids: string[]) => ids.filter(id => data.ministers.some(m=>m.id===id && m.active && !m.former && m.registrationStatus !== "DRAFT"));
+    const active = (ids: string[]) =>
+      ids.filter((id) =>
+        data.ministers.some(
+          (m) =>
+            m.id === id &&
+            m.active &&
+            !m.former &&
+            m.registrationStatus !== "DRAFT",
+        ),
+      );
     if (operation === "edit") {
-      await enqueueMeetingPush(client,next,active(next.invited),randomUUID(),"Reunião atualizada");
-      await enqueueMeetingPush(client,next,active(meeting.invited.filter(id=>!next.invited.includes(id))),randomUUID(),"Convite de reunião alterado");
+      await enqueueMeetingPush(
+        client,
+        next,
+        active(next.invited),
+        randomUUID(),
+        "Reunião atualizada",
+      );
+      await enqueueMeetingPush(
+        client,
+        next,
+        active(meeting.invited.filter((id) => !next.invited.includes(id))),
+        randomUUID(),
+        "Convite de reunião alterado",
+      );
     } else if (operation === "cancel") {
-      await enqueueMeetingPush(client,next,active(next.invited),"cancel","Reunião cancelada");
-    } else if (operation === "publish" && next.versions.at(-1)?.visibility === "INVITED") {
-      await enqueueMeetingPush(client,next,active(next.invited),"minutes:"+next.versions.length,"Ata de reunião publicada");
+      await enqueueMeetingPush(
+        client,
+        next,
+        active(next.invited),
+        "cancel",
+        "Reunião cancelada",
+      );
+    } else if (
+      operation === "publish" &&
+      next.versions.at(-1)?.visibility === "INVITED"
+    ) {
+      await enqueueMeetingPush(
+        client,
+        next,
+        active(next.invited),
+        "minutes:" + next.versions.length,
+        "Ata de reunião publicada",
+      );
     }
     await audit(client, current.id, "meeting:" + operation, meeting.id);
   });
