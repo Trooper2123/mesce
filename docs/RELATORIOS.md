@@ -24,3 +24,16 @@ Testes cobrem passagem de ano, período inválido, versões substituídas e canc
 Homologação autenticada da tela ainda necessária. Exportação dos relatórios e gráficos não fazem parte deste incremento; PDFs existentes permanecem nas telas de escalas. Não envia notificações nem promove produção.
 
 As tasks #16 e #36 ficam abertas para homologação. Tasks de auditoria completa (#37), séries de eventos (#22), notificações (#30), restauração (#40) e outras continuam no backlog.
+
+
+## Relatórios de atividades
+
+A coordenação acessa o consolidado em `/relatorios` e pode selecionar um ministro para abrir `/relatorios/ministros/[id]`. Cada ministro consulta suas próprias atividades em `/minhas-atividades`, inclusive coordenadores com vínculo ativo de ministro.
+
+Os indicadores separam missas, visitas, outros eventos e designações. O consolidado conta eventos distintos; o individual conta eventos atribuídos ao titular. As visitas por assistido usam o snapshot publicado; atendimentos coletivos ao Altevita são separados. Os números não comprovam presença ou atendimento.
+
+A comparação abrange 3, 6 ou 12 meses, incluindo a competência selecionada. Meses sem publicação são identificados e percentuais com base zero não são calculados. A busca por nome e situação restringe a tabela de participação, não os totais gerais.
+
+A exportação PDF usa o cabeçalho institucional e não inclui nomes, endereços ou contatos dos assistidos. As referências numéricas são locais ao documento e não constituem identificadores permanentes. A autorização é revalidada no servidor e a exportação é auditada.
+
+A homologação visual, os testes de autorização HTTP e a auditoria de segurança permanecem necessários antes da integração.
