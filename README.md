@@ -23,6 +23,16 @@ A especificação [OpenAPI 3.1](docs/openapi.yaml) documenta os Route Handlers H
 - A coordenação consulta a lista de ministros por situação; cada usuário gerencia seus próprios dados, e a coordenação mantém perfil de contato próprio.
 - Dados pessoais cifrados com AES-256-GCM, consultas parametrizadas, auditoria e autorização no servidor. Sem cache offline de cadastros. Manifesto, ícone e service worker para notificações push; não há cache offline nem promessa de suporte offline.
 
+## Relatórios de atividades
+
+- Coordenação: consolidado em `/relatorios`, com busca por ministro, situação e acesso ao relatório individual.
+- Ministro: `/minhas-atividades`, restrito ao vínculo da sessão.
+- Estatísticas de missas, visitas, outros eventos, visitas por assistido e comparação de 3, 6 ou 12 meses.
+- Exportação PDF institucional, sem nomes ou contatos dos assistidos, com autorização no servidor e auditoria.
+- As contagens representam escalas publicadas, não presença confirmada.
+
+Consulte [Relatórios](docs/RELATORIOS.md) e [OpenAPI](docs/openapi.yaml).
+
 ## Executar localmente
 
 Requisito: Node.js 26 e PostgreSQL 17+ (ou conexão PostgreSQL gerenciada).
