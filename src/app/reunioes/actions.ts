@@ -163,7 +163,15 @@ export async function changeMeeting(form: FormData) {
         }),
       };
     } else if (operation === "publish") {
-      next = publishMinutes(meeting, new Date(), meeting.present.map(id => data.ministers.find(m => m.id === id)?.name ?? "Ministro sem cadastro atual"));
+      next = publishMinutes(
+        meeting,
+        new Date(),
+        meeting.present.map(
+          (id) =>
+            data.ministers.find((m) => m.id === id)?.name ??
+            "Ministro sem cadastro atual",
+        ),
+      );
     } else {
       throw new Error("Operação inválida.");
     }

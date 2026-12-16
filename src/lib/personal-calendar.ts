@@ -254,22 +254,29 @@ export function personalCalendarIcs(
       "END:VEVENT",
     );
   }
-  for (const {meeting,updatedAt} of meetings) {
+  for (const { meeting, updatedAt } of meetings) {
     if (!meeting.invited.includes(ministerId)) continue;
-    const start = localDateTimeToUtc(meeting.date,meeting.time);
-    if (start.getTime() < now.getTime()-30*86400000) continue;
-    const end = localDateTimeToUtc(meeting.date,meeting.endTime);
+    const start = localDateTimeToUtc(meeting.date, meeting.time);
+    if (start.getTime() < now.getTime() - 30 * 86400000) continue;
+    const end = localDateTimeToUtc(meeting.date, meeting.endTime);
     const modified = new Date(updatedAt);
-    lines.push("BEGIN:VEVENT",
-      "UID:"+calendarUid("meeting:"+meeting.id,ministerId),
-      "DTSTAMP:"+dateTime(modified),
-      "LAST-MODIFIED:"+dateTime(modified),
-      "SEQUENCE:"+Math.max(0,Math.floor(modified.getTime()/1000)),
-      "DTSTART:"+dateTime(start),"DTEND:"+dateTime(end),
+    lines.push(
+      "BEGIN:VEVENT",
+      "UID:" + calendarUid("meeting:" + meeting.id, ministerId),
+      "DTSTAMP:" + dateTime(modified),
+      "LAST-MODIFIED:" + dateTime(modified),
+      "SEQUENCE:" + Math.max(0, Math.floor(modified.getTime() / 1000)),
+      "DTSTART:" + dateTime(start),
+      "DTEND:" + dateTime(end),
       "SUMMARY:Reunião MESCE",
-      ...(meeting.cancelled?["STATUS:CANCELLED"]:[]),
-      "DESCRIPTION:"+escapeCalendarText("Consulte os detalhes no MESCE: "+new URL("/reunioes",applicationUrl).toString()),
-      "END:VEVENT");
+      ...(meeting.cancelled ? ["STATUS:CANCELLED"] : []),
+      "DESCRIPTION:" +
+        escapeCalendarText(
+          "Consulte os detalhes no MESCE: " +
+            new URL("/reunioes", applicationUrl).toString(),
+        ),
+      "END:VEVENT",
+    );
   }
   lines.push("END:VCALENDAR");
   return lines.map(foldLine).join("\r\n") + "\r\n";

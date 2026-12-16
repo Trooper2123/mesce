@@ -81,8 +81,13 @@ export async function GET(
         ];
       }),
     );
-    const meetingRows = await database.query("SELECT payload,updated_at FROM mesce_meetings");
-    const meetings = meetingRows.rows.map(row=>({meeting:decrypt(row.payload) as Meeting,updatedAt:new Date(row.updated_at).toISOString()}));
+    const meetingRows = await database.query(
+      "SELECT payload,updated_at FROM mesce_meetings",
+    );
+    const meetings = meetingRows.rows.map((row) => ({
+      meeting: decrypt(row.payload) as Meeting,
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }));
     const calendar = personalCalendarIcs(
       schedules,
       ministerId,

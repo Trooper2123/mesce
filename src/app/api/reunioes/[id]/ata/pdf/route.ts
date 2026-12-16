@@ -33,11 +33,13 @@ export async function GET(
     return {
       meeting,
       version,
-      participants: version.participantNames ?? version.present.map(
-        (id) =>
-          data.ministers.find((m) => m.id === id)?.name ??
-          "Ministro sem cadastro atual",
-      ),
+      participants:
+        version.participantNames ??
+        version.present.map(
+          (id) =>
+            data.ministers.find((m) => m.id === id)?.name ??
+            "Ministro sem cadastro atual",
+        ),
     };
   });
   if (!result)

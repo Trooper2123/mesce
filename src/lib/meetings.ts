@@ -66,7 +66,11 @@ export function visibleMinutes(
     ? latest
     : undefined;
 }
-export function publishMinutes(meeting: Meeting, now = new Date(), participantNames?: string[]): Meeting {
+export function publishMinutes(
+  meeting: Meeting,
+  now = new Date(),
+  participantNames?: string[],
+): Meeting {
   if (
     meeting.cancelled ||
     !meeting.draft ||
