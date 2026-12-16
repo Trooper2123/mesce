@@ -698,23 +698,43 @@ export async function meetingMinutesPdf(
   let y = TOP;
   const header = () => {
     page.drawImage(logo, { x: MARGIN, y: 792, width: 49, height: 32 });
-    const title = "Ministros Extraordinários da Sagrada Comunhão Eucarística (MESCE)";
+    const title =
+      "Ministros Extraordinários da Sagrada Comunhão Eucarística (MESCE)";
     const size = Math.min(10.1, 458 / bold.widthOfTextAtSize(title, 1));
-    page.drawText(title, { x: 85 + (458 - bold.widthOfTextAtSize(title, size)) / 2, y: 809, size, font: bold });
-    page.drawText("Ata de reunião", { x: (A4[0] - bold.widthOfTextAtSize("Ata de reunião", 12)) / 2, y: 782, size: 12, font: bold });
+    page.drawText(title, {
+      x: 85 + (458 - bold.widthOfTextAtSize(title, size)) / 2,
+      y: 809,
+      size,
+      font: bold,
+    });
+    page.drawText("Ata de reunião", {
+      x: (A4[0] - bold.widthOfTextAtSize("Ata de reunião", 12)) / 2,
+      y: 782,
+      size: 12,
+      font: bold,
+    });
     y = TOP;
   };
   header();
   const line = (value: string, heading = false) => {
     const face = heading ? bold : font;
     for (const part of wrap(value, A4[0] - MARGIN * 2, face, 11)) {
-      if (y < BOTTOM + 16) { page = doc.addPage(A4); header(); }
+      if (y < BOTTOM + 16) {
+        page = doc.addPage(A4);
+        header();
+      }
       page.drawText(part, { x: MARGIN, y, size: 11, font: face });
       y -= 16;
     }
   };
   line(meeting.title, true);
-  line(meeting.date.split("-").reverse().join("/") + " | " + meeting.time + " às " + meeting.endTime);
+  line(
+    meeting.date.split("-").reverse().join("/") +
+      " | " +
+      meeting.time +
+      " às " +
+      meeting.endTime,
+  );
   line("Local: " + meeting.location);
   line("Versão: " + version.version);
   for (const [heading, value] of [
@@ -724,7 +744,23 @@ export async function meetingMinutesPdf(
     ["Deliberações", version.decisions],
     ["Encaminhamentos", version.actions],
     ["Encerramento", version.closing],
-  ]) { y -= 8; line(heading, true); line(value || "Não registrado"); }
-  doc.getPages().forEach((p, i) => p.drawText("Uso interno | Versão " + version.version + " | Página " + (i + 1) + " de " + doc.getPageCount(), { x: MARGIN, y: 28, size: 9, font }));
+  ]) {
+    y -= 8;
+    line(heading, true);
+    line(value || "Não registrado");
+  }
+  doc
+    .getPages()
+    .forEach((p, i) =>
+      p.drawText(
+        "Uso interno | Versão " +
+          version.version +
+          " | Página " +
+          (i + 1) +
+          " de " +
+          doc.getPageCount(),
+        { x: MARGIN, y: 28, size: 9, font },
+      ),
+    );
   return doc.save();
 }

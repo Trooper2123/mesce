@@ -117,23 +117,97 @@ export default async function MeetingsPage() {
                   )}
                 {current.coordinator && !m.cancelled && (
                   <>
-                    {!m.versions.length && Date.parse(m.date + "T" + m.time + ":00-03:00") > Date.now() && (
-                      <details><summary>Editar reunião</summary>
-                        <form action={changeMeeting}>
-                          <input type="hidden" name="id" value={m.id}/>
-                          <label>Título<input name="title" defaultValue={m.title} required maxLength={200}/></label>
-                          <label>Data<input name="date" type="date" defaultValue={m.date} required/></label>
-                          <label>Início<input name="time" type="time" defaultValue={m.time} required/></label>
-                          <label>Término<input name="endTime" type="time" defaultValue={m.endTime} required/></label>
-                          <label>Local<input name="location" defaultValue={m.location} required maxLength={200}/></label>
-                          <label>Descrição<textarea name="description" defaultValue={m.description}/></label>
-                          <label>Pauta<textarea name="agenda" defaultValue={m.agenda}/></label>
-                          <fieldset><legend>Convidados</legend>{ministers.filter(person=>person.active).map(person=><label key={person.id}><input type="checkbox" name="invited" value={person.id} defaultChecked={m.invited.includes(person.id)}/>{person.name}</label>)}</fieldset>
-                          <p>Alterações de data, horário ou local exigem nova confirmação de presença.</p>
-                          <button name="operation" value="edit">Salvar alterações</button>
-                        </form>
-                      </details>
-                    )}
+                    {!m.versions.length &&
+                      Date.parse(m.date + "T" + m.time + ":00-03:00") >
+                        Date.now() && (
+                        <details>
+                          <summary>Editar reunião</summary>
+                          <form action={changeMeeting}>
+                            <input type="hidden" name="id" value={m.id} />
+                            <label>
+                              Título
+                              <input
+                                name="title"
+                                defaultValue={m.title}
+                                required
+                                maxLength={200}
+                              />
+                            </label>
+                            <label>
+                              Data
+                              <input
+                                name="date"
+                                type="date"
+                                defaultValue={m.date}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Início
+                              <input
+                                name="time"
+                                type="time"
+                                defaultValue={m.time}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Término
+                              <input
+                                name="endTime"
+                                type="time"
+                                defaultValue={m.endTime}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Local
+                              <input
+                                name="location"
+                                defaultValue={m.location}
+                                required
+                                maxLength={200}
+                              />
+                            </label>
+                            <label>
+                              Descrição
+                              <textarea
+                                name="description"
+                                defaultValue={m.description}
+                              />
+                            </label>
+                            <label>
+                              Pauta
+                              <textarea name="agenda" defaultValue={m.agenda} />
+                            </label>
+                            <fieldset>
+                              <legend>Convidados</legend>
+                              {ministers
+                                .filter((person) => person.active)
+                                .map((person) => (
+                                  <label key={person.id}>
+                                    <input
+                                      type="checkbox"
+                                      name="invited"
+                                      value={person.id}
+                                      defaultChecked={m.invited.includes(
+                                        person.id,
+                                      )}
+                                    />
+                                    {person.name}
+                                  </label>
+                                ))}
+                            </fieldset>
+                            <p>
+                              Alterações de data, horário ou local exigem nova
+                              confirmação de presença.
+                            </p>
+                            <button name="operation" value="edit">
+                              Salvar alterações
+                            </button>
+                          </form>
+                        </details>
+                      )}
                     {!m.versions.length && (
                       <form action={changeMeeting}>
                         <input type="hidden" name="id" value={m.id} />
@@ -233,11 +307,28 @@ export default async function MeetingsPage() {
                     )}
                   </>
                 )}
-                {current.coordinator && m.versions.length > 1 && <details><summary>Versões anteriores da ata</summary>{m.versions.slice(0,-1).map(version=><section key={version.version}><h4>Versão {version.version}</h4><p>{version.discussions}</p><p>{version.decisions}</p><p>{version.actions}</p><p>{version.closing}</p></section>)}</details>}
+                {current.coordinator && m.versions.length > 1 && (
+                  <details>
+                    <summary>Versões anteriores da ata</summary>
+                    {m.versions.slice(0, -1).map((version) => (
+                      <section key={version.version}>
+                        <h4>Versão {version.version}</h4>
+                        <p>{version.discussions}</p>
+                        <p>{version.decisions}</p>
+                        <p>{version.actions}</p>
+                        <p>{version.closing}</p>
+                      </section>
+                    ))}
+                  </details>
+                )}
                 {published && (
                   <section>
                     <h4>Ata publicada — versão {published.version}</h4>
-                    <a href={`/api/reunioes/${m.id}/ata/pdf?version=${published.version}`}>Baixar ata em PDF</a>
+                    <a
+                      href={`/api/reunioes/${m.id}/ata/pdf?version=${published.version}`}
+                    >
+                      Baixar ata em PDF
+                    </a>
                     <p>{published.discussions}</p>
                     <p>{published.decisions}</p>
                     <p>{published.actions}</p>
