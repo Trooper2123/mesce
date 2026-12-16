@@ -84,7 +84,11 @@ export default async function Reports({
         competência(s) publicada(s). Rascunhos e versões substituídas ou
         canceladas não entram nas contagens.
       </p>
-      <a href={`/api/reports/activity/pdf?scope=consolidated&month=${month}&months=6`}>Baixar consolidado em PDF</a>
+      <a
+        href={`/api/reports/activity/pdf?scope=consolidated&month=${month}&months=6`}
+      >
+        Baixar consolidado em PDF
+      </a>
       <ActivitySummary report={summary} history={history} />
       <p className="muted">
         Mínimo, máximo e média consideram todos os ministros cadastrados,

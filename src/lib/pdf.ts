@@ -585,12 +585,22 @@ export async function activityPdf(
   let current = page();
   let y = TOP;
   const line = (value: string, heading = false) => {
-    for (const part of wrap(value, A4[0] - MARGIN * 2, heading ? bold : font, 11)) {
+    for (const part of wrap(
+      value,
+      A4[0] - MARGIN * 2,
+      heading ? bold : font,
+      11,
+    )) {
       if (y < BOTTOM + 15) {
         current = page();
         y = TOP;
       }
-      current.drawText(part, { x: MARGIN, y, font: heading ? bold : font, size: 11 });
+      current.drawText(part, {
+        x: MARGIN,
+        y,
+        font: heading ? bold : font,
+        size: 11,
+      });
       y -= 17;
     }
   };
@@ -604,18 +614,43 @@ export async function activityPdf(
   line("Designações: " + report.assignments);
   line("Comparação mensal", true);
   for (const row of history) {
-    line(row.published
-      ? row.month + " | Missas: " + row.masses + " | Visitas: " + row.visits + " | Eventos: " + row.other + " | Total: " + row.total
-      : row.month + " | Sem escala publicada");
+    line(
+      row.published
+        ? row.month +
+            " | Missas: " +
+            row.masses +
+            " | Visitas: " +
+            row.visits +
+            " | Eventos: " +
+            row.other +
+            " | Total: " +
+            row.total
+        : row.month + " | Sem escala publicada",
+    );
   }
   line("Visitas por assistido (identificação omitida)", true);
-  report.people.forEach((person, index) => line("Assistido " + (index + 1) + ": " + person.count));
+  report.people.forEach((person, index) =>
+    line("Assistido " + (index + 1) + ": " + person.count),
+  );
   line("Visitas coletivas ao Altevita: " + report.collectiveVisits);
   line("Visitas sem identificação histórica: " + report.unidentifiedVisits);
   const pages = doc.getPages();
   pages.forEach((p, index) => {
-    p.drawText("Uso restrito | " + report.month + " | Emissão: " + new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), { x: MARGIN, y: 25, font, size: 8 });
-    p.drawText((index + 1) + "/" + pages.length, { x: A4[0] - MARGIN - 30, y: 25, font, size: 8 });
+    p.drawText(
+      "Uso restrito | " +
+        report.month +
+        " | Emissão: " +
+        new Date().toLocaleDateString("pt-BR", {
+          timeZone: "America/Sao_Paulo",
+        }),
+      { x: MARGIN, y: 25, font, size: 8 },
+    );
+    p.drawText(index + 1 + "/" + pages.length, {
+      x: A4[0] - MARGIN - 30,
+      y: 25,
+      font,
+      size: 8,
+    });
   });
   return doc.save();
 }
