@@ -33,7 +33,7 @@ export async function GET(
     return {
       meeting,
       version,
-      participants: version.present.map(
+      participants: version.participantNames ?? version.present.map(
         (id) =>
           data.ministers.find((m) => m.id === id)?.name ??
           "Ministro sem cadastro atual",
