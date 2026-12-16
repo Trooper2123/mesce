@@ -73,7 +73,7 @@
 - Manter `AGENTS.md` excluído do Prettier por meio de `.prettierignore`.
 
 
-1. Executar os testes pertinentes, verificações de tipos/compilação e lint disponibilizados pelo stack.
+1. Antes de cada commit, executar `npm run format:check` na árvore de trabalho. Se falhar, executar `npx prettier --write` nos arquivos alterados, revisar o diff e repetir `npm run format:check` até aprovação. Não substituir a execução por ajuste manual presumido nem desabilitar a etapa do CI. Em seguida, executar `npm run typecheck`, `npm test` e `npm run build`. Se o ambiente não permitir execução local, seguir exclusivamente a exceção permanente para branches de feature descrita acima; registrar o bloqueio e validar no CI antes da integração.
 2. Validar build com os **comandos documentados e efetivamente disponíveis**.
 3. Validar saída estática e fluxo Vercel quando houver alteração de publicação.
 4. Verificar dependências, segredos expostos e mudanças de segurança ou persistência.
