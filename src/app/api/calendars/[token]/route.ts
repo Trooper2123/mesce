@@ -1,4 +1,5 @@
 import { decrypt } from "@/lib/crypto";
+import type { Meeting } from "@/lib/meetings";
 import {
   personalCalendarIcs,
   calendarTokenHash,
@@ -80,12 +81,15 @@ export async function GET(
         ];
       }),
     );
+    const meetingRows = await database.query("SELECT payload,updated_at FROM mesce_meetings");
+    const meetings = meetingRows.rows.map(row=>({meeting:decrypt(row.payload) as Meeting,updatedAt:new Date(row.updated_at).toISOString()}));
     const calendar = personalCalendarIcs(
       schedules,
       ministerId,
       new URL(_request.url).origin,
       new Date(),
       liveEvents,
+      meetings,
     );
     return new Response(calendar, {
       headers: {
