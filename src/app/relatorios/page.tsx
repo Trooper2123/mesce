@@ -1,3 +1,5 @@
+import { readMeetings } from "@/lib/meeting-store";
+import { meetingAttendance } from "@/lib/meetings";
 import Link from "next/link";
 import { activityHistory, activityReport } from "@/lib/activity-report";
 import { ActivitySummary } from "@/components/activity-summary";
@@ -32,7 +34,7 @@ export default async function Reports({
   const months = query.months === "12" ? 12 : 1;
   const historyMonths =
     query.history === "3" ? 3 : query.history === "12" ? 12 : 6;
-  const { report, summary, history } = await transaction(
+  const { report, summary, history, meetings } = await transaction(
     async (client, data) => {
       await assertCurrentActor(client, user, true);
       const result = operationalReport(data, month, months);
@@ -44,6 +46,7 @@ export default async function Reports({
       });
       return {
         report: result,
+        meetings: meetingAttendance(await readMeetings(client), month),
         summary: activityReport(data, month),
         history: activityHistory(data, month, historyMonths),
       };
@@ -129,6 +132,7 @@ export default async function Reports({
         Baixar consolidado em PDF
       </a>
       <ActivitySummary report={summary} history={history} />
+      <section className="card"><h2>Reuniões com presença registrada</h2><strong className="stat">{meetings}</strong><p>Reuniões encerradas no mês com pelo menos um participante registrado. Indicador separado das escalas.</p></section>
       <p className="muted">
         Mínimo, máximo e média consideram todos os ministros cadastrados,
         inclusive sem designações, e registros presentes somente no histórico.
