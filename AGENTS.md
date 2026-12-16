@@ -60,6 +60,16 @@
 
 ## Testes e revisão pré-commit
 
+### Gate obrigatório de formatação
+
+- Antes de cada commit, executar `npm run format:check` com a versão de Prettier definida no lockfile do projeto.
+- Corrigir os arquivos com falhas usando Prettier e repetir a verificação até obter código de saída zero.
+- Não criar commits nem realizar push sem evidência de aprovação da formatação. Revisão manual não substitui a execução do comando.
+- A autorização para validar outras verificações posteriormente no CI não dispensa este gate.
+- Se o formatador não estiver disponível, registrar o bloqueio e interromper novos commits de implementação.
+- Preservar a verificação de formatação no GitHub Actions.
+
+
 1. Executar os testes pertinentes, verificações de tipos/compilação e lint disponibilizados pelo stack.
 2. Validar build com os **comandos documentados e efetivamente disponíveis**.
 3. Validar saída estática e fluxo Vercel quando houver alteração de publicação.
