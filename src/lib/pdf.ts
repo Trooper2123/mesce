@@ -622,13 +622,22 @@ export async function activityPdf(
       ["Total", "total"],
     ] as const) {
       const difference = report[key] - previous[key];
-      const percentage = previous[key] === 0
-        ? "não aplicável (base zero)"
-        : ((difference / previous[key]) * 100).toLocaleString("pt-BR", {
-            maximumFractionDigits: 1,
-            signDisplay: "exceptZero",
-          }) + "%";
-      line(label + ": " + (difference > 0 ? "+" : "") + difference + " (" + percentage + ")");
+      const percentage =
+        previous[key] === 0
+          ? "não aplicável (base zero)"
+          : ((difference / previous[key]) * 100).toLocaleString("pt-BR", {
+              maximumFractionDigits: 1,
+              signDisplay: "exceptZero",
+            }) + "%";
+      line(
+        label +
+          ": " +
+          (difference > 0 ? "+" : "") +
+          difference +
+          " (" +
+          percentage +
+          ")",
+      );
     }
   } else {
     line("Comparação indisponível: falta escala publicada em um dos meses.");

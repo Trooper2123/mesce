@@ -169,11 +169,16 @@ test("relatório individual contabiliza visitas históricas somente do ministro 
   const d = emptyData();
   d.ministers = [m1, m2];
   const id = randomUUID();
-  const visits = [event("VISIT"), event("VISIT")].map((v) => ({ ...v, assistedId: id }));
+  const visits = [event("VISIT"), event("VISIT")].map((v) => ({
+    ...v,
+    assistedId: id,
+  }));
   const s = schedule(visits);
   s.assistedSnapshot = [{ id, name: "Assistido sintético" } as Assisted];
   d.schedules = [s];
-  assert.deepEqual(activityReport(d, "2030-01", m1.id).people, [{ name: "Assistido sintético", count: 2 }]);
+  assert.deepEqual(activityReport(d, "2030-01", m1.id).people, [
+    { name: "Assistido sintético", count: 2 },
+  ]);
   assert.deepEqual(activityReport(d, "2030-01", m2.id).people, []);
 });
 
@@ -182,7 +187,11 @@ test("PDF de atividades individual e consolidado é legível e usa formato A4", 
   d.ministers = [m1, m2];
   d.schedules = [schedule([event(), event("VISIT")])];
   for (const id of [undefined, m1.id]) {
-    const bytes = await activityPdf(activityReport(d, "2030-01", id), activityHistory(d, "2030-01", 12, id), id ? m1.name : undefined);
+    const bytes = await activityPdf(
+      activityReport(d, "2030-01", id),
+      activityHistory(d, "2030-01", 12, id),
+      id ? m1.name : undefined,
+    );
     const pdf = await PDFDocument.load(bytes);
     assert.ok(pdf.getPageCount() >= 1);
     assert.match(pdf.getTitle() ?? "", /2030-01/);
