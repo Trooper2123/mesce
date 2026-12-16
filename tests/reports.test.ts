@@ -1,3 +1,5 @@
+import { PDFDocument } from "pdf-lib";
+import { activityPdf } from "@/lib/pdf";
 import { activityReport, activityHistory } from "@/lib/activity-report";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -161,4 +163,32 @@ test("consolidado distingue atividades e designações; individual isola ministr
   assert.equal(history[0].published, false);
   assert.equal(history[2].published, true);
   assert.equal(history[2].total, 3);
+});
+
+test("relatório individual contabiliza visitas históricas somente do ministro designado", () => {
+  const d = emptyData();
+  d.ministers = [m1, m2];
+  const id = randomUUID();
+  const visits = [event("VISIT"), event("VISIT")].map((v) => ({ ...v, assistedId: id }));
+  const s = schedule(visits);
+  s.assistedSnapshot = [{ id, name: "Assistido sintético" } as Assisted];
+  d.schedules = [s];
+  assert.deepEqual(activityReport(d, "2030-01", m1.id).people, [{ name: "Assistido sintético", count: 2 }]);
+  assert.deepEqual(activityReport(d, "2030-01", m2.id).people, []);
+});
+
+test("PDF de atividades individual e consolidado é legível e usa formato A4", async () => {
+  const d = emptyData();
+  d.ministers = [m1, m2];
+  d.schedules = [schedule([event(), event("VISIT")])];
+  for (const id of [undefined, m1.id]) {
+    const bytes = await activityPdf(activityReport(d, "2030-01", id), activityHistory(d, "2030-01", 12, id), id ? m1.name : undefined);
+    const pdf = await PDFDocument.load(bytes);
+    assert.ok(pdf.getPageCount() >= 1);
+    assert.match(pdf.getTitle() ?? "", /2030-01/);
+    for (const page of pdf.getPages()) {
+      assert.ok(Math.abs(page.getWidth() - 595.28) < 1);
+      assert.ok(Math.abs(page.getHeight() - 841.89) < 1);
+    }
+  }
 });
