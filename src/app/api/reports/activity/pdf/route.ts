@@ -1,3 +1,5 @@
+import { readMeetings } from "@/lib/meeting-store";
+import { meetingAttendance } from "@/lib/meetings";
 import { actor, assertCurrentActor } from "@/lib/auth";
 import { transaction, audit } from "@/lib/store";
 import { activityReport, activityHistory } from "@/lib/activity-report";
@@ -76,6 +78,7 @@ export async function GET(request: Request) {
       report: activityReport(data, month, id),
       history: activityHistory(data, month, months, id),
       name: member?.name,
+      meetings: meetingAttendance(await readMeetings(client), month, id),
     };
   });
   if (!result) return failure("Relatório indisponível.", 404);
@@ -86,7 +89,7 @@ export async function GET(request: Request) {
       429,
       true,
     );
-  const pdf = await activityPdf(result.report, result.history, result.name);
+  const pdf = await activityPdf(result.report, result.history, result.name, result.meetings);
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
