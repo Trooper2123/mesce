@@ -91,9 +91,33 @@ export function publishMinutes(meeting: Meeting, now = new Date()): Meeting {
   };
 }
 
-export function upcomingMeetings(meetings: Meeting[], actor: { coordinator: boolean; ministerId?: string }, now = Date.now()) {
-  return meetings.filter(m => canReadMeeting(m, actor) && !m.cancelled && Date.parse(m.date + "T" + m.time + ":00-03:00") > now).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+export function upcomingMeetings(
+  meetings: Meeting[],
+  actor: { coordinator: boolean; ministerId?: string },
+  now = Date.now(),
+) {
+  return meetings
+    .filter(
+      (m) =>
+        canReadMeeting(m, actor) &&
+        !m.cancelled &&
+        Date.parse(m.date + "T" + m.time + ":00-03:00") > now,
+    )
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
-export function meetingAttendance(meetings: Meeting[], month: string, ministerId?: string, now = Date.now()) {
-  return meetings.filter(m => !m.cancelled && m.date.startsWith(month) && Date.parse(m.date + "T" + m.endTime + ":00-03:00") <= now && (ministerId === undefined ? m.present.length > 0 : m.present.includes(ministerId))).length;
+export function meetingAttendance(
+  meetings: Meeting[],
+  month: string,
+  ministerId?: string,
+  now = Date.now(),
+) {
+  return meetings.filter(
+    (m) =>
+      !m.cancelled &&
+      m.date.startsWith(month) &&
+      Date.parse(m.date + "T" + m.endTime + ":00-03:00") <= now &&
+      (ministerId === undefined
+        ? m.present.length > 0
+        : m.present.includes(ministerId)),
+  ).length;
 }

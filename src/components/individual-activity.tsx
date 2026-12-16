@@ -78,7 +78,11 @@ export async function IndividualActivity({
         Baixar relatório em PDF
       </a>
       <ActivitySummary report={result.report} history={result.history} />
-      <section className="card"><h2>Participação em reuniões</h2><strong className="stat">{result.meetings}</strong><p>Presença efetiva registrada pela coordenação no mês.</p></section>
+      <section className="card">
+        <h2>Participação em reuniões</h2>
+        <strong className="stat">{result.meetings}</strong>
+        <p>Presença efetiva registrada pela coordenação no mês.</p>
+      </section>
     </>
   );
 }

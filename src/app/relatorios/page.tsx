@@ -132,7 +132,14 @@ export default async function Reports({
         Baixar consolidado em PDF
       </a>
       <ActivitySummary report={summary} history={history} />
-      <section className="card"><h2>Reuniões com presença registrada</h2><strong className="stat">{meetings}</strong><p>Reuniões encerradas no mês com pelo menos um participante registrado. Indicador separado das escalas.</p></section>
+      <section className="card">
+        <h2>Reuniões com presença registrada</h2>
+        <strong className="stat">{meetings}</strong>
+        <p>
+          Reuniões encerradas no mês com pelo menos um participante registrado.
+          Indicador separado das escalas.
+        </p>
+      </section>
       <p className="muted">
         Mínimo, máximo e média consideram todos os ministros cadastrados,
         inclusive sem designações, e registros presentes somente no histórico.
