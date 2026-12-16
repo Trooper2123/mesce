@@ -89,7 +89,12 @@ export async function GET(request: Request) {
       429,
       true,
     );
-  const pdf = await activityPdf(result.report, result.history, result.name, result.meetings);
+  const pdf = await activityPdf(
+    result.report,
+    result.history,
+    result.name,
+    result.meetings,
+  );
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",

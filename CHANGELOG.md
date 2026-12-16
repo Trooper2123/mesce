@@ -6,7 +6,6 @@
 - Indicadores separados de presença em relatórios.
 - Validação de CI e homologação pendentes; nenhuma migração de produção executada.
 
-
 ## 2026-12-15 22:32 (Brasília) — feat
 
 - `src/lib/activity-report.ts`, `src/app/relatorios/` e `src/app/minhas-atividades/`: relatórios consolidados e individuais, filtros, histórico e variação mensal.

@@ -613,7 +613,8 @@ export async function activityPdf(
   line("Outros eventos: " + report.other);
   line("Total de atividades: " + report.total);
   line("Designações: " + report.assignments);
-  if (meetings !== undefined) line("Reuniões com presença registrada: " + meetings);
+  if (meetings !== undefined)
+    line("Reuniões com presença registrada: " + meetings);
   line("Variação em relação ao mês anterior", true);
   const previous = history.at(-2);
   if (report.published && previous?.published) {
