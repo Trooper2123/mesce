@@ -83,7 +83,7 @@ export default async function MeetingsPage() {
             const own =
               current.ministerId && m.invited.includes(current.ministerId);
             return (
-              <article key={m.id} className="card">
+              <article id={"meeting-"+m.id} key={m.id} className="card">
                 <h3>{m.title}</h3>
                 <p>
                   {m.date.split("-").reverse().join("/")} · {m.time} às{" "}
