@@ -2,6 +2,9 @@ name: Corrigir formatação
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/minister-activity-report
 
 permissions:
   contents: read
@@ -31,3 +34,6 @@ jobs:
           git add -u
           git commit -m "style: apply repository formatting"
           git push origin HEAD:refs/heads/feature/minister-activity-report
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
