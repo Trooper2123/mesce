@@ -26,6 +26,7 @@ const absenceGroup = {
 
 const coordinatorGroups = [
   { href: "/", label: "Visão geral", icon: LayoutDashboard },
+  { href: "/reunioes", label: "Reuniões e Atas", icon: CalendarDays },
   { href: "/meus-dados", label: "Meus dados", icon: UserRound },
   {
     href: "/ministros",
@@ -78,6 +79,7 @@ const coordinatorGroups = [
 
 const ministerGroups = [
   { href: "/", label: "Visão geral", icon: LayoutDashboard },
+  { href: "/reunioes", label: "Reuniões e Atas", icon: CalendarDays },
   { href: "/notificacoes", label: "Lembretes e avisos", icon: Bell },
   { href: "/meus-dados", label: "Meus dados", icon: UserRound },
   absenceGroup,
