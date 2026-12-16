@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Reports({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; months?: string; minister?: string }>;
+  searchParams: Promise<{ month?: string; months?: string; minister?: string; history?: string; search?: string; status?: string }>;
 }) {
   const user = await coordinator();
   const query = await searchParams;
@@ -23,6 +23,7 @@ export default async function Reports({
         month: "2-digit",
       }).format(new Date());
   const months = query.months === "12" ? 12 : 1;
+  const historyMonths = query.history === "3" ? 3 : query.history === "12" ? 12 : 6;
   const { report, summary, history } = await transaction(
     async (client, data) => {
       await assertCurrentActor(client, user, true);
@@ -36,10 +37,11 @@ export default async function Reports({
       return {
         report: result,
         summary: activityReport(data, month),
-        history: activityHistory(data, month, 6),
+        history: activityHistory(data, month, historyMonths),
       };
     },
   );
+  const participation = report.participation.filter((m) => (!query.search || m.name.toLocaleLowerCase("pt-BR").includes(query.search.trim().toLocaleLowerCase("pt-BR"))) && (!query.status || m.status === query.status));
   const entries = report.entries.filter(
     (e) => !query.minister || e.ministerId === query.minister,
   );
@@ -77,6 +79,9 @@ export default async function Reports({
             ...report.participation.map((m) => [m.id, m.name] as const),
           ]}
         />
+        <Field name="history" label="Comparação mensal" value={String(historyMonths)} options={[["3", "3 meses"], ["6", "6 meses"], ["12", "12 meses"]]} />
+        <Field name="search" label="Buscar ministro" value={query.search} />
+        <Field name="status" label="Situação do ministro" value={query.status} options={[["", "Todas"], ...Array.from(new Set(report.participation.map((m) => m.status))).map((status) => [status, status] as const)]} />
         <button>Consultar</button>
       </form>
       <p>
@@ -85,7 +90,7 @@ export default async function Reports({
         canceladas não entram nas contagens.
       </p>
       <a
-        href={`/api/reports/activity/pdf?scope=consolidated&month=${month}&months=6`}
+        href={`/api/reports/activity/pdf?scope=consolidated&month=${month}&months=${historyMonths}`}
       >
         Baixar consolidado em PDF
       </a>
@@ -141,11 +146,11 @@ export default async function Reports({
               </tr>
             </thead>
             <tbody>
-              {report.participation.map((m) => (
+              {participation.map((m) => (
                 <tr key={m.id}>
                   <td>
                     <Link
-                      href={`/relatorios/ministros/${encodeURIComponent(m.id)}?month=${month}`}
+                      href={`/relatorios/ministros/${encodeURIComponent(m.id)}?month=${month}&months=${historyMonths}`}
                     >
                       {m.name}
                     </Link>
@@ -159,7 +164,7 @@ export default async function Reports({
             </tbody>
           </table>
         </div>
-        {!report.participation.length && (
+        {!participation.length && (
           <p>Nenhum ministro no período ou cadastro.</p>
         )}
       </section>
