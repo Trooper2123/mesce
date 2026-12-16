@@ -44,6 +44,7 @@ export type Meeting = z.infer<typeof meetingInput> & {
     version: number;
     publishedAt: string;
     present: string[];
+    participantNames?: string[];
   })[];
 };
 export function canReadMeeting(
@@ -65,7 +66,7 @@ export function visibleMinutes(
     ? latest
     : undefined;
 }
-export function publishMinutes(meeting: Meeting, now = new Date()): Meeting {
+export function publishMinutes(meeting: Meeting, now = new Date(), participantNames?: string[]): Meeting {
   if (
     meeting.cancelled ||
     !meeting.draft ||
@@ -86,6 +87,7 @@ export function publishMinutes(meeting: Meeting, now = new Date()): Meeting {
         version: meeting.versions.length + 1,
         publishedAt: now.toISOString(),
         present: [...meeting.present],
+        participantNames: participantNames ? [...participantNames] : undefined,
       },
     ],
   };
