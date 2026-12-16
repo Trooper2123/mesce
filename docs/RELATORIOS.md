@@ -25,7 +25,6 @@ Homologação autenticada da tela ainda necessária. Exportação dos relatório
 
 As tasks #16 e #36 ficam abertas para homologação. Tasks de auditoria completa (#37), séries de eventos (#22), notificações (#30), restauração (#40) e outras continuam no backlog.
 
-
 ## Relatórios de atividades
 
 A coordenação acessa o consolidado em `/relatorios` e pode selecionar um ministro para abrir `/relatorios/ministros/[id]`. Cada ministro consulta suas próprias atividades em `/minhas-atividades`, inclusive coordenadores com vínculo ativo de ministro.

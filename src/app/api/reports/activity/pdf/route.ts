@@ -6,9 +6,15 @@ import { activityPdf } from "@/lib/pdf";
 
 export const dynamic = "force-dynamic";
 
-const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+const privateHeaders = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+};
 function failure(message: string, status: number, retry = false) {
-  return new Response(message, { status, headers: { ...privateHeaders, ...(retry ? { "Retry-After": "60" } : {}) } });
+  return new Response(message, {
+    status,
+    headers: { ...privateHeaders, ...(retry ? { "Retry-After": "60" } : {}) },
+  });
 }
 
 export async function GET(request: Request) {
@@ -29,8 +35,16 @@ export async function GET(request: Request) {
   if (scope !== "self" && !user.coordinator)
     return failure("Acesso não autorizado.", 403);
   const result = await transaction(async (client, data) => {
-    const current = await assertCurrentActor(client, user, scope !== "self").catch((error: unknown) => {
-      if (error instanceof Error && error.message === "Acesso revogado ou não autorizado.") return null;
+    const current = await assertCurrentActor(
+      client,
+      user,
+      scope !== "self",
+    ).catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        error.message === "Acesso revogado ou não autorizado."
+      )
+        return null;
       throw error;
     });
     if (!current) return { denied: true } as const;
@@ -66,7 +80,12 @@ export async function GET(request: Request) {
   });
   if (!result) return failure("Relatório indisponível.", 404);
   if ("denied" in result) return failure("Acesso não autorizado.", 403);
-  if ("limited" in result) return failure("Limite de exportações atingido. Tente novamente em um minuto.", 429, true);
+  if ("limited" in result)
+    return failure(
+      "Limite de exportações atingido. Tente novamente em um minuto.",
+      429,
+      true,
+    );
   const pdf = await activityPdf(result.report, result.history, result.name);
   return new Response(new Uint8Array(pdf), {
     headers: {
