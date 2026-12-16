@@ -5,59 +5,113 @@ import { revalidatePath } from "next/cache";
 import { actor, assertCurrentActor } from "@/lib/auth";
 import { audit, transaction } from "@/lib/store";
 import { readMeetings, saveMeeting } from "@/lib/meeting-store";
-import { canReadMeeting, meetingInput, minutesInput, publishMinutes, type Meeting } from "@/lib/meetings";
+import {
+  canReadMeeting,
+  meetingInput,
+  minutesInput,
+  publishMinutes,
+  type Meeting,
+} from "@/lib/meetings";
 
 const field = (form: FormData, key: string) => String(form.get(key) ?? "");
 export async function createMeeting(form: FormData) {
   const user = await actor();
   const input = meetingInput.parse({
-    title: field(form,"title"), date: field(form,"date"), time: field(form,"time"),
-    endTime: field(form,"endTime"), location: field(form,"location"),
-    description: field(form,"description"), agenda: field(form,"agenda"),
+    title: field(form, "title"),
+    date: field(form, "date"),
+    time: field(form, "time"),
+    endTime: field(form, "endTime"),
+    location: field(form, "location"),
+    description: field(form, "description"),
+    agenda: field(form, "agenda"),
     invited: [...new Set(form.getAll("invited").map(String))],
   });
-  await transaction(async (client,data) => {
-    const current = await assertCurrentActor(client,user,true);
-    if (input.invited.some(id => !data.ministers.some(m => m.id === id && m.active && !m.former && m.registrationStatus !== "DRAFT")))
+  await transaction(async (client, data) => {
+    const current = await assertCurrentActor(client, user, true);
+    if (
+      input.invited.some(
+        (id) =>
+          !data.ministers.some(
+            (m) =>
+              m.id === id &&
+              m.active &&
+              !m.former &&
+              m.registrationStatus !== "DRAFT",
+          ),
+      )
+    )
       throw new Error("Selecione ministros ativos.");
-    const meeting: Meeting = {...input,id:randomUUID(),cancelled:false,responses:{},present:[],versions:[]};
-    await saveMeeting(client,meeting);
-    await audit(client,current.id,"meeting:create",meeting.id);
+    const meeting: Meeting = {
+      ...input,
+      id: randomUUID(),
+      cancelled: false,
+      responses: {},
+      present: [],
+      versions: [],
+    };
+    await saveMeeting(client, meeting);
+    await audit(client, current.id, "meeting:create", meeting.id);
   });
   revalidatePath("/reunioes");
 }
 export async function changeMeeting(form: FormData) {
   const user = await actor();
-  const id = field(form,"id");
-  const operation = field(form,"operation");
+  const id = field(form, "id");
+  const operation = field(form, "operation");
   await transaction(async (client) => {
-    const current = await assertCurrentActor(client,user,operation !== "rsvp");
-    const meeting = (await readMeetings(client)).find(m => m.id === id);
-    if (!meeting || !canReadMeeting(meeting,current) || meeting.cancelled)
+    const current = await assertCurrentActor(
+      client,
+      user,
+      operation !== "rsvp",
+    );
+    const meeting = (await readMeetings(client)).find((m) => m.id === id);
+    if (!meeting || !canReadMeeting(meeting, current) || meeting.cancelled)
       throw new Error("Reunião indisponível.");
     let next = meeting;
     if (operation === "rsvp") {
-      const response = field(form,"response");
-      if (!current.ministerId || !meeting.invited.includes(current.ministerId) || (response !== "YES" && response !== "NO") || Date.parse(meeting.date+"T"+meeting.time+":00-03:00") <= Date.now())
+      const response = field(form, "response");
+      if (
+        !current.ministerId ||
+        !meeting.invited.includes(current.ministerId) ||
+        (response !== "YES" && response !== "NO") ||
+        Date.parse(meeting.date + "T" + meeting.time + ":00-03:00") <=
+          Date.now()
+      )
         throw new Error("Confirmação indisponível.");
-      next = {...meeting,responses:{...meeting.responses,[current.ministerId]:response}};
+      next = {
+        ...meeting,
+        responses: { ...meeting.responses, [current.ministerId]: response },
+      };
     } else if (operation === "cancel") {
-      if (meeting.versions.length) throw new Error("Reunião com ata publicada.");
-      next = {...meeting,cancelled:true};
+      if (meeting.versions.length)
+        throw new Error("Reunião com ata publicada.");
+      next = { ...meeting, cancelled: true };
     } else if (operation === "presence") {
       const present = [...new Set(form.getAll("present").map(String))];
-      if (present.some(id => !meeting.invited.includes(id)) || Date.parse(meeting.date+"T"+meeting.time+":00-03:00") > Date.now())
+      if (
+        present.some((id) => !meeting.invited.includes(id)) ||
+        Date.parse(meeting.date + "T" + meeting.time + ":00-03:00") > Date.now()
+      )
         throw new Error("Presença inválida.");
-      next = {...meeting,present};
+      next = { ...meeting, present };
     } else if (operation === "draft") {
-      next = {...meeting,draft:minutesInput.parse({discussions:field(form,"discussions"),decisions:field(form,"decisions"),actions:field(form,"actions"),closing:field(form,"closing"),visibility:field(form,"visibility")})};
+      next = {
+        ...meeting,
+        draft: minutesInput.parse({
+          discussions: field(form, "discussions"),
+          decisions: field(form, "decisions"),
+          actions: field(form, "actions"),
+          closing: field(form, "closing"),
+          visibility: field(form, "visibility"),
+        }),
+      };
     } else if (operation === "publish") {
       next = publishMinutes(meeting);
     } else {
       throw new Error("Operação inválida.");
     }
-    await saveMeeting(client,next);
-    await audit(client,current.id,"meeting:"+operation,meeting.id);
+    await saveMeeting(client, next);
+    await audit(client, current.id, "meeting:" + operation, meeting.id);
   });
   revalidatePath("/reunioes");
 }
