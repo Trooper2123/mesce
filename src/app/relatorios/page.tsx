@@ -23,21 +23,23 @@ export default async function Reports({
         month: "2-digit",
       }).format(new Date());
   const months = query.months === "12" ? 12 : 1;
-  const { report, summary, history } = await transaction(async (client, data) => {
-    await assertCurrentActor(client, user, true);
-    const result = operationalReport(data, month, months);
-    await audit(client, user.id, "reports:read", undefined, {
-      start: result.period.start,
-      end: month,
-      months,
-      schedules: result.schedules.map((s) => s.id),
-    });
-    return {
-      report: result,
-      summary: activityReport(data, month),
-      history: activityHistory(data, month, 6),
-    };
-  });
+  const { report, summary, history } = await transaction(
+    async (client, data) => {
+      await assertCurrentActor(client, user, true);
+      const result = operationalReport(data, month, months);
+      await audit(client, user.id, "reports:read", undefined, {
+        start: result.period.start,
+        end: month,
+        months,
+        schedules: result.schedules.map((s) => s.id),
+      });
+      return {
+        report: result,
+        summary: activityReport(data, month),
+        history: activityHistory(data, month, 6),
+      };
+    },
+  );
   const entries = report.entries.filter(
     (e) => !query.minister || e.ministerId === query.minister,
   );

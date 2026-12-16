@@ -69,7 +69,6 @@
 - Se o formatador não estiver disponível, registrar o bloqueio e interromper novos commits de implementação.
 - Preservar a verificação de formatação no GitHub Actions.
 
-
 1. Executar os testes pertinentes, verificações de tipos/compilação e lint disponibilizados pelo stack.
 2. Validar build com os **comandos documentados e efetivamente disponíveis**.
 3. Validar saída estática e fluxo Vercel quando houver alteração de publicação.
